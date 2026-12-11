@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -27,8 +30,21 @@ jobs:
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug
 
-      - name: Upload Farm2Fork Android APK
+      - name: Copy cleanly as Farm2Fork.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Farm2Fork.apk
+
+      - name: Upload Farm2Fork Android APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Farm2Fork-Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: Farm2Fork.apk
+
+      - name: Publish Direct APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-latest
+          name: Farm2Fork Android App (Direct APK)
+          body: Direct 1-click download for Laptop and Android Phone. Tap Farm2Fork.apk to download and install.
+          files: Farm2Fork.apk
+          overwrite_files: true
+          make_latest: true

@@ -204,7 +204,10 @@ export const DatabaseStudioPage: React.FC = () => {
   const [stats, setStats] = useState(() => db.getStats());
 
   const initialCfg = getSupabaseConfig();
-  const [sbUrl, setSbUrl] = useState(initialCfg.url || 'https://wfdnopywcyaxunbjnwah.supabase.co');
+  const defaultSbUrl =
+    (import.meta.env.VITE_DEFAULT_SUPABASE_URL as string | undefined)?.trim() ||
+    'https://wfdnopywcyaxunbjnwah.supabase.co';
+  const [sbUrl, setSbUrl] = useState(initialCfg.url || defaultSbUrl);
   const [sbAnon, setSbAnon] = useState(initialCfg.anonKey);
 
   const records = db.getAll(activeTable) as unknown as Record<string, unknown>[];

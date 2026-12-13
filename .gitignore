@@ -1,9 +1,13 @@
-node_modules/
+**/node_modules/
 dist/
 dist-single/
 .env
 .env.local
+.env.*.local
+Farm2Fork.apk
 android/app/build/
 ios/App/Pods/
+__pycache__/
+*.py[cod]
 .DS_Store
 *.log

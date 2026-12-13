@@ -29,6 +29,7 @@ export interface AppUser {
   farmer_id?: string;
   username: string;
   password?: string;
+  passwordHash?: string;
   name: string;
   email: string;
   mobile: string;

@@ -23,7 +23,8 @@ export const MarketPricesPage: React.FC = () => {
   const syncEnamNow = useCallback(
     async (silent = false) => {
       setSyncingEnam(true);
-      const res = await fetchEnamDailyPrices(ASH_LIVE_MARKET);
+      const agmarknetKey = (import.meta.env.VITE_AGMARKNET_API_KEY as string | undefined)?.trim() || '';
+      const res = await fetchEnamDailyPrices(ASH_LIVE_MARKET, agmarknetKey);
       setEnamRecords(res.records);
       setEnamLiveConnected(res.liveConnected);
       setEnamSyncedAt(res.syncedAt);

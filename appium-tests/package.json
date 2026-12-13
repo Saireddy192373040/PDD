@@ -1,0 +1,20 @@
+{
+  "name": "farm2fork-appium-tests",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Farm2Fork Appium Mobile E2E Test Suite (300+ Test Cases + Android/Capacitor + Excel Reporting)",
+  "scripts": {
+    "test": "node run-tests.js",
+    "test:login": "node tests/login-tests.js",
+    "test:navigation": "node tests/navigation-tests.js",
+    "test:registration": "node tests/registration-tests.js",
+    "test:profile": "node tests/profile-tests.js",
+    "test:application": "node tests/application-tests.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "exceljs": "^4.4.0",
+    "webdriverio": "^9.4.0"
+  }
+}

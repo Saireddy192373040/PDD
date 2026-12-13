@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { LANGUAGE_OPTIONS } from '../data/i18n';
 import { db } from '../lib/db';
 import { genId, getUserInitials } from '../lib/format';
+import { hashPasswordSync, verifyPasswordSync } from '../lib/security';
 import { getSupabaseClient } from '../lib/supabase';
 import type { AppUser, LanguageCode, UserRole } from '../types';
 import { BrandLogo } from './BrandLogo';
@@ -78,25 +79,9 @@ export const AuthScreen: React.FC = () => {
 
     setLoading(true);
     try {
-      // Enforce exact single Admin credentials: Sai Reddy / Saireddy@720
-      if (id === 'sai reddy' || id === 'saireddy_admin' || id === 'sai.reddy@farm2fork.in' || selectedCategory === 'admin') {
-        const adminUser = db.getAll('users').find((u) => u.role === 'admin');
-        if (
-          (id === 'sai reddy' || id === 'sai.reddy@farm2fork.in') &&
-          loginPassword === 'Saireddy@720' &&
-          adminUser
-        ) {
-          completeLogin(adminUser);
-          return;
-        }
-        if (selectedCategory === 'admin') {
-          showToast('Invalid Admin credentials. Only username "Sai Reddy" is authorized.', 'error');
-          return;
-        }
-      }
+      const sb = getSupabaseClient();
 
       // 1. Try Supabase Auth if configured & email provided
-      const sb = getSupabaseClient();
       if (sb && id.includes('@')) {
         const { data, error } = await sb.auth.signInWithPassword({
           email: id,
@@ -126,6 +111,34 @@ export const AuthScreen: React.FC = () => {
         }
       }
 
+      // Enforce Supabase Auth exclusively in production when Supabase is configured (unless demo auth explicitly enabled)
+      const demoAuthAllowed =
+        !sb || (import.meta.env.VITE_ENABLE_DEMO_AUTH as string | undefined) === 'true';
+      if (!demoAuthAllowed) {
+        showToast('Invalid credentials. Please sign in with your registered Supabase Auth email & password.', 'error');
+        return;
+      }
+
+      // Enforce exact single Admin credentials via salted SHA-256 hash verification (offline demo mode only)
+      const expectedAdminHash =
+        (import.meta.env.VITE_ADMIN_PASSWORD_HASH as string | undefined)?.trim() ||
+        'fa882c4932cccb0673dc4102c15df52a7c66329548cfbcc576f374c73206143e';
+      if (id === 'sai reddy' || id === 'saireddy_admin' || id === 'sai.reddy@farm2fork.in' || selectedCategory === 'admin') {
+        const adminUser = db.getAll('users').find((u) => u.role === 'admin');
+        if (
+          (id === 'sai reddy' || id === 'sai.reddy@farm2fork.in') &&
+          hashPasswordSync(loginPassword) === expectedAdminHash &&
+          adminUser
+        ) {
+          completeLogin(adminUser);
+          return;
+        }
+        if (selectedCategory === 'admin') {
+          showToast('Invalid Admin credentials. Only username "Sai Reddy" is authorized.', 'error');
+          return;
+        }
+      }
+
       // 2. Check Supabase public.users table OR local DB
       let allUsers = db.getAll('users');
       if (sb) {
@@ -138,7 +151,7 @@ export const AuthScreen: React.FC = () => {
           (u.username?.toLowerCase() === id ||
             u.email.toLowerCase() === id ||
             u.name.toLowerCase() === id) &&
-          (!u.password || u.password === loginPassword)
+          verifyPasswordSync(loginPassword, u)
       );
 
       if (match) {
@@ -173,7 +186,7 @@ export const AuthScreen: React.FC = () => {
         id: genId(regRole[0].toLowerCase()),
         farmer_id: genId(regRole === 'farmer' ? 'F' : 'B'),
         username: username.trim().toLowerCase(),
-        password,
+        passwordHash: hashPasswordSync(password),
         name: fullName.trim(),
         email: email.trim().toLowerCase(),
         mobile: mobile.trim().startsWith('+91') ? mobile.trim() : `+91 ${mobile.trim() || '9842112233'}`,

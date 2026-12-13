@@ -1,0 +1,11 @@
+{
+  "status": "SKIPPED",
+  "reason": "SKIPPED: Neither API_BASE_URL nor WEB_BASE_URL is configured (and LOAD_AUTO_SERVE is not enabled).",
+  "targetUrl": "",
+  "virtualUsers": 100,
+  "duration": "60s",
+  "executedAt": "2026-12-13T16:40:24.738Z",
+  "metrics": {},
+  "httpStatusCodes": {},
+  "thresholds": []
+}

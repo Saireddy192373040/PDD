@@ -1,0 +1,17 @@
+{
+  "name": "farm2fork-selenium-qa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Farm2Fork Node.js Selenium E2E, Unit, Validation, 100-VU Baseline Load Testing & Excel QA Report Suite",
+  "scripts": {
+    "test": "node run-all-tests.mjs",
+    "test:e2e": "node tests/selenium-e2e.test.mjs",
+    "test:unit": "node tests/unit-validation.test.mjs",
+    "test:load": "node tests/load-test-100vu.mjs"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "selenium-webdriver": "^4.27.0"
+  }
+}

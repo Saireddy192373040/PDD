@@ -1,0 +1,17 @@
+{
+  "name": "farm2fork-selenium-tests",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Farm2Fork Selenium WebDriver E2E Test Suite (300+ Test Cases + Excel Reporting)",
+  "scripts": {
+    "test": "node run-tests.js",
+    "test:login": "node tests/login-tests.js",
+    "test:e2e": "node tests/e2e-suite.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "exceljs": "^4.4.0",
+    "selenium-webdriver": "^4.27.0"
+  }
+}

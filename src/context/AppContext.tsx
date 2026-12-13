@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { translate } from '../data/i18n';
 import { DEFAULT_LOCATION, detectCurrentLocation, isNativeMobile, syncNativeStatusBar } from '../lib/capacitor';
 import { db, initLocalDatabase } from '../lib/db';
+import { sanitizeUserForSession } from '../lib/security';
 import { getSupabaseClient, isSupabaseConfigured } from '../lib/supabase';
 import type {
   AppUser,
@@ -114,11 +115,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const setCurrentUser = useCallback((user: AppUser | null) => {
-    setCurrentUserState(user);
-    if (user) {
-      sessionStorage.setItem('ash_v4_session_user', JSON.stringify(user));
+    const safeUser = user ? sanitizeUserForSession(user) : null;
+    setCurrentUserState(safeUser);
+    if (safeUser) {
+      sessionStorage.setItem('ash_v4_session_user', JSON.stringify(safeUser));
       const defaultPage: PageId =
-        user.role === 'buyer' ? 'marketplace' : user.role === 'admin' ? 'dashboard' : 'dashboard';
+        safeUser.role === 'buyer' ? 'marketplace' : safeUser.role === 'admin' ? 'dashboard' : 'dashboard';
       setCurrentPage(defaultPage);
     } else {
       sessionStorage.removeItem('ash_v4_session_user');

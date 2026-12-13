@@ -7,16 +7,22 @@ export interface SupabaseRuntimeConfig {
   anonKey: string;
 }
 
+function isRealCredential(val: string): boolean {
+  const lower = val.trim().toLowerCase();
+  if (!lower) return false;
+  return !lower.includes('your-project-id') && !lower.includes('your-anon-public-key');
+}
+
 export function getSupabaseConfig(): SupabaseRuntimeConfig {
   const envUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() || '';
   const envKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() || '';
 
-  if (envUrl && envKey) {
+  if (isRealCredential(envUrl) && isRealCredential(envKey)) {
     return { url: envUrl, anonKey: envKey };
   }
 
   try {
-    const raw = localStorage.getItem(STORAGE_CFG_KEY);
+    const raw = sessionStorage.getItem(STORAGE_CFG_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<SupabaseRuntimeConfig>;
       if (parsed.url && parsed.anonKey) {
@@ -50,6 +56,7 @@ export function getSupabaseClient(): SupabaseClient | null {
     auth: {
       autoRefreshToken: true,
       persistSession: true,
+      storage: typeof window !== 'undefined' ? window.sessionStorage : undefined,
       storageKey: 'ash_supabase_session',
     },
     realtime: {
@@ -63,13 +70,15 @@ export function getSupabaseClient(): SupabaseClient | null {
 export function saveSupabaseRuntimeConfig(url: string, anonKey: string): SupabaseClient | null {
   const cleanUrl = url.trim().replace(/\/+$/, '');
   const cleanKey = anonKey.trim();
-  localStorage.setItem(STORAGE_CFG_KEY, JSON.stringify({ url: cleanUrl, anonKey: cleanKey }));
+  sessionStorage.setItem(STORAGE_CFG_KEY, JSON.stringify({ url: cleanUrl, anonKey: cleanKey }));
+  localStorage.removeItem(STORAGE_CFG_KEY);
   cachedClient = null;
   cachedSignature = '';
   return getSupabaseClient();
 }
 
 export function clearSupabaseRuntimeConfig(): void {
+  sessionStorage.removeItem(STORAGE_CFG_KEY);
   localStorage.removeItem(STORAGE_CFG_KEY);
   cachedClient = null;
   cachedSignature = '';

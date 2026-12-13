@@ -3,21 +3,21 @@
 -- Run AFTER schema.sql in Supabase Dashboard -> SQL Editor
 -- ============================================================
 
--- 1. USERS (6 South Indian Farmers, 5 South Indian Buyers, 1 Admin: Sai Reddy)
-INSERT INTO public.users (id, farmer_id, username, password, name, email, mobile, role, state, district, farm_name, company, land_size, primary_crop, avatar, avatar_color, total_sales, verified, is_active)
+-- 1. USERS (6 South Indian Farmers, 5 South Indian Buyers, 1 Admin: Sai Reddy; passwords managed via Supabase Auth)
+INSERT INTO public.users (id, farmer_id, username, name, email, mobile, role, state, district, farm_name, company, land_size, primary_crop, avatar, avatar_color, total_sales, verified, is_active)
 VALUES
-  ('f-karthik-001', 'F-202601', 'karthik', 'farmer123', 'Karthik Subramanian', 'karthik.subramanian@farm2fork.in', '+91 9842112233', 'farmer', 'Tamil Nadu', 'Erode', 'Cauvery Turmeric & Banana Estate', NULL, '18.5 Acres', 'Organic Finger Turmeric & Banana', 'KS', '#6366f1', 57000, TRUE, TRUE),
-  ('f-lakshmi-002', 'F-202602', 'lakshmi', 'farmer123', 'Lakshmi Narayanan', 'lakshmi.narayanan@farm2fork.in', '+91 9440556677', 'farmer', 'Andhra Pradesh', 'Tirupati', 'Swarnamukhi Precision Agro Farm', NULL, '24.0 Acres', 'Royal Basmati Rice & Banganapalle Mango', 'LN', '#4f46e5', 75000, TRUE, TRUE),
-  ('f-venkatesh-003', 'F-202603', 'venkatesh', 'farmer123', 'Venkatesh Gowda', 'venkatesh.gowda@farm2fork.in', '+91 9901234567', 'farmer', 'Karnataka', 'Kolar', 'Nandi Hills Polyhouse Ventures', NULL, '14.0 Acres', 'Hybrid Tomatoes & Bell Peppers', 'VG', '#7c3aed', 30000, TRUE, TRUE),
-  ('f-anitha-004', 'F-202604', 'anitha', 'farmer123', 'Anitha Reddy', 'anitha.reddy@farm2fork.in', '+91 9491778899', 'farmer', 'Andhra Pradesh', 'Guntur', 'Krishna Delta Spice Farms', NULL, '21.0 Acres', 'Guntur Teja Red Chilli & Bengal Gram', 'AR', '#6366f1', 78500, TRUE, TRUE),
-  ('f-srinivas-005', 'F-202605', 'srinivas', 'farmer123', 'Srinivas Rao', 'srinivas.rao@farm2fork.in', '+91 9848332211', 'farmer', 'Telangana', 'Warangal', 'Kakatiya Organic Collective', NULL, '16.5 Acres', 'Long-Grain Paddy & Yellow Soybean', 'SR', '#4338ca', 78400, TRUE, TRUE),
-  ('f-meenakshi-006', 'F-202606', 'meenakshi', 'farmer123', 'Meenakshi Sundaram', 'meenakshi.sundaram@farm2fork.in', '+91 9789445566', 'farmer', 'Tamil Nadu', 'Coimbatore', 'Nilgiri Foothills Fresh Agro', NULL, '12.0 Acres', 'Ponni Rice & Exotic Broccoli', 'MS', '#5b21b6', 50000, TRUE, TRUE),
-  ('b-divya-001', 'B-202601', 'divya', 'buyer123', 'Divya Krishnan', 'divya.krishnan@farm2fork.in', '+91 9980112233', 'buyer', 'Karnataka', 'Bengaluru', NULL, 'Dakshin Organics Retail Ltd', NULL, NULL, 'DK', '#0ea5e9', 0, TRUE, TRUE),
-  ('b-aravindhan-002', 'B-202602', 'aravindhan', 'buyer123', 'Aravindhan Raj', 'aravindhan.raj@farm2fork.in', '+91 9840998877', 'buyer', 'Tamil Nadu', 'Chennai', NULL, 'Cauvery Fresh Foods Pvt Ltd', NULL, NULL, 'AR', '#0284c7', 0, TRUE, TRUE),
-  ('b-harishankar-003', 'B-202603', 'harishankar', 'buyer123', 'Harishankar Nair', 'harishankar.nair@farm2fork.in', '+91 9447113355', 'buyer', 'Kerala', 'Kochi', NULL, 'Malabar Spice Exports', NULL, NULL, 'HN', '#0369a1', 0, TRUE, TRUE),
-  ('b-padmavathi-004', 'B-202604', 'padmavathi', 'buyer123', 'Padmavathi Devi', 'padmavathi.devi@farm2fork.in', '+91 9866224466', 'buyer', 'Andhra Pradesh', 'Vijayawada', NULL, 'Godavari Supermarts Chain', NULL, NULL, 'PD', '#06b6d4', 0, TRUE, TRUE),
-  ('b-praveen-005', 'B-202605', 'praveen', 'buyer123', 'Praveen Kumar Reddy', 'praveen.reddy@farm2fork.in', '+91 9912335577', 'buyer', 'Telangana', 'Hyderabad', NULL, 'Deccan Agro Wholesale Hub', NULL, NULL, 'PR', '#0ea5e9', 0, TRUE, TRUE),
-  ('admin-saireddy-001', 'A-00001', 'Sai Reddy', 'Saireddy@720', 'Sai Reddy', 'sai.reddy@farm2fork.in', '+91 9000000720', 'admin', 'Andhra Pradesh', 'Tirupati', NULL, NULL, NULL, NULL, 'SR', '#d97706', 0, TRUE, TRUE)
+  ('f-karthik-001', 'F-202601', 'karthik', 'Karthik Subramanian', 'karthik.subramanian@farm2fork.in', '+91 9842112233', 'farmer', 'Tamil Nadu', 'Erode', 'Cauvery Turmeric & Banana Estate', NULL, '18.5 Acres', 'Organic Finger Turmeric & Banana', 'KS', '#6366f1', 57000, TRUE, TRUE),
+  ('f-lakshmi-002', 'F-202602', 'lakshmi', 'Lakshmi Narayanan', 'lakshmi.narayanan@farm2fork.in', '+91 9440556677', 'farmer', 'Andhra Pradesh', 'Tirupati', 'Swarnamukhi Precision Agro Farm', NULL, '24.0 Acres', 'Royal Basmati Rice & Banganapalle Mango', 'LN', '#4f46e5', 75000, TRUE, TRUE),
+  ('f-venkatesh-003', 'F-202603', 'venkatesh', 'Venkatesh Gowda', 'venkatesh.gowda@farm2fork.in', '+91 9901234567', 'farmer', 'Karnataka', 'Kolar', 'Nandi Hills Polyhouse Ventures', NULL, '14.0 Acres', 'Hybrid Tomatoes & Bell Peppers', 'VG', '#7c3aed', 30000, TRUE, TRUE),
+  ('f-anitha-004', 'F-202604', 'anitha', 'Anitha Reddy', 'anitha.reddy@farm2fork.in', '+91 9491778899', 'farmer', 'Andhra Pradesh', 'Guntur', 'Krishna Delta Spice Farms', NULL, '21.0 Acres', 'Guntur Teja Red Chilli & Bengal Gram', 'AR', '#6366f1', 78500, TRUE, TRUE),
+  ('f-srinivas-005', 'F-202605', 'srinivas', 'Srinivas Rao', 'srinivas.rao@farm2fork.in', '+91 9848332211', 'farmer', 'Telangana', 'Warangal', 'Kakatiya Organic Collective', NULL, '16.5 Acres', 'Long-Grain Paddy & Yellow Soybean', 'SR', '#4338ca', 78400, TRUE, TRUE),
+  ('f-meenakshi-006', 'F-202606', 'meenakshi', 'Meenakshi Sundaram', 'meenakshi.sundaram@farm2fork.in', '+91 9789445566', 'farmer', 'Tamil Nadu', 'Coimbatore', 'Nilgiri Foothills Fresh Agro', NULL, '12.0 Acres', 'Ponni Rice & Exotic Broccoli', 'MS', '#5b21b6', 50000, TRUE, TRUE),
+  ('b-divya-001', 'B-202601', 'divya', 'Divya Krishnan', 'divya.krishnan@farm2fork.in', '+91 9980112233', 'buyer', 'Karnataka', 'Bengaluru', NULL, 'Dakshin Organics Retail Ltd', NULL, NULL, 'DK', '#0ea5e9', 0, TRUE, TRUE),
+  ('b-aravindhan-002', 'B-202602', 'aravindhan', 'Aravindhan Raj', 'aravindhan.raj@farm2fork.in', '+91 9840998877', 'buyer', 'Tamil Nadu', 'Chennai', NULL, 'Cauvery Fresh Foods Pvt Ltd', NULL, NULL, 'AR', '#0284c7', 0, TRUE, TRUE),
+  ('b-harishankar-003', 'B-202603', 'harishankar', 'Harishankar Nair', 'harishankar.nair@farm2fork.in', '+91 9447113355', 'buyer', 'Kerala', 'Kochi', NULL, 'Malabar Spice Exports', NULL, NULL, 'HN', '#0369a1', 0, TRUE, TRUE),
+  ('b-padmavathi-004', 'B-202604', 'padmavathi', 'Padmavathi Devi', 'padmavathi.devi@farm2fork.in', '+91 9866224466', 'buyer', 'Andhra Pradesh', 'Vijayawada', NULL, 'Godavari Supermarts Chain', NULL, NULL, 'PD', '#06b6d4', 0, TRUE, TRUE),
+  ('b-praveen-005', 'B-202605', 'praveen', 'Praveen Kumar Reddy', 'praveen.reddy@farm2fork.in', '+91 9912335577', 'buyer', 'Telangana', 'Hyderabad', NULL, 'Deccan Agro Wholesale Hub', NULL, NULL, 'PR', '#0ea5e9', 0, TRUE, TRUE),
+  ('admin-saireddy-001', 'A-00001', 'Sai Reddy', 'Sai Reddy', 'sai.reddy@farm2fork.in', '+91 9000000720', 'admin', 'Andhra Pradesh', 'Tirupati', NULL, NULL, NULL, NULL, 'SR', '#d97706', 0, TRUE, TRUE)
 ON CONFLICT (id) DO NOTHING;
 
 -- 2. SAMPLE ORDERS (Sum of Farmer Earnings = Rs 3,68,900 = Sum of Buyer Spending)

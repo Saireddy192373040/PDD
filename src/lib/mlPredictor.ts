@@ -48,84 +48,88 @@ function dailyDeterministicShift(seedStr: string, dateStr: string): number {
 }
 
 export async function fetchEnamDailyPrices(
-  baseline: Omit<EnamMandiRecord, 'source'>[]
+  baseline: Omit<EnamMandiRecord, 'source'>[],
+  apiKey = ''
 ): Promise<{ records: EnamMandiRecord[]; liveConnected: boolean; syncedAt: string }> {
   const todayKey = new Date().toISOString().split('T')[0];
   const syncedAt = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
 
-  // Attempt live Agmarknet / Govt Open Data e-NAM feed (public sample API key on data.gov.in)
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 3500);
+  // Attempt live Agmarknet / Govt Open Data e-NAM feed when VITE_AGMARKNET_API_KEY is configured
+  const agmarknetKey = apiKey.trim();
+  if (agmarknetKey) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3500);
 
-  try {
-    const res = await fetch(
-      'https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070?api-key=579b464db66ec23bdd000001cdd3946e44ce4aad7209ff7b23ac571b&format=json&limit=12',
-      { signal: controller.signal }
-    );
-    clearTimeout(timeout);
-    if (res.ok) {
-      const json = (await res.json()) as {
-        records?: Array<{
-          state?: string;
-          district?: string;
-          market?: string;
-          commodity?: string;
-          variety?: string;
-          min_price?: string;
-          max_price?: string;
-          modal_price?: string;
-          arrival_date?: string;
-        }>;
-      };
-      if (json.records && json.records.length > 0) {
-        const liveRows: EnamMandiRecord[] = json.records.slice(0, 8).map((r, idx) => {
-          const modal = Math.max(500, Number(r.modal_price || 2400));
-          const min = Math.max(400, Number(r.min_price || Math.round(modal * 0.9)));
-          const max = Math.max(min, Number(r.max_price || Math.round(modal * 1.1)));
-          const shift = Number((dailyDeterministicShift(r.commodity || String(idx), todayKey) * 100).toFixed(1));
-          return {
-            id: `enam-live-${idx}`,
-            mandi: `${r.market || 'APMC'} e-NAM`,
-            district: r.district || '',
-            state: r.state || 'India',
-            crop: r.commodity || 'Agri Commodity',
-            variety: r.variety || 'FAQ Standard',
-            arrival: 'Live e-NAM Lot',
-            min,
-            max,
-            modal,
-            change: shift,
-            msp: Math.round(modal * 0.88),
-            updateTime: `e-NAM ${r.arrival_date || todayKey}`,
-            status: shift >= 1 ? 'Live e-NAM Up' : 'Live e-NAM Trade',
-            source: 'enam-live',
-          };
-        });
-
-        const syncedBaseline: EnamMandiRecord[] = baseline.map((item) => {
-          const shift = dailyDeterministicShift(item.id + item.crop, todayKey);
-          const nextModal = Math.round(item.modal * (1 + shift));
-          const pct = Number((((nextModal - item.modal) / item.modal) * 100 + item.change * 0.25).toFixed(1));
-          return {
-            ...item,
-            modal: nextModal,
-            min: Math.round(item.min * (1 + shift * 0.9)),
-            max: Math.round(item.max * (1 + shift * 1.05)),
-            change: pct,
-            updateTime: `Synced ${syncedAt}`,
-            source: 'enam-daily-sync',
-          };
-        });
-
-        return {
-          records: [...liveRows, ...syncedBaseline],
-          liveConnected: true,
-          syncedAt,
+    try {
+      const res = await fetch(
+        `https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070?api-key=${encodeURIComponent(agmarknetKey)}&format=json&limit=12`,
+        { signal: controller.signal }
+      );
+      clearTimeout(timeout);
+      if (res.ok) {
+        const json = (await res.json()) as {
+          records?: Array<{
+            state?: string;
+            district?: string;
+            market?: string;
+            commodity?: string;
+            variety?: string;
+            min_price?: string;
+            max_price?: string;
+            modal_price?: string;
+            arrival_date?: string;
+          }>;
         };
+        if (json.records && json.records.length > 0) {
+          const liveRows: EnamMandiRecord[] = json.records.slice(0, 8).map((r, idx) => {
+            const modal = Math.max(500, Number(r.modal_price || 2400));
+            const min = Math.max(400, Number(r.min_price || Math.round(modal * 0.9)));
+            const max = Math.max(min, Number(r.max_price || Math.round(modal * 1.1)));
+            const shift = Number((dailyDeterministicShift(r.commodity || String(idx), todayKey) * 100).toFixed(1));
+            return {
+              id: `enam-live-${idx}`,
+              mandi: `${r.market || 'APMC'} e-NAM`,
+              district: r.district || '',
+              state: r.state || 'India',
+              crop: r.commodity || 'Agri Commodity',
+              variety: r.variety || 'FAQ Standard',
+              arrival: 'Live e-NAM Lot',
+              min,
+              max,
+              modal,
+              change: shift,
+              msp: Math.round(modal * 0.88),
+              updateTime: `e-NAM ${r.arrival_date || todayKey}`,
+              status: shift >= 1 ? 'Live e-NAM Up' : 'Live e-NAM Trade',
+              source: 'enam-live',
+            };
+          });
+
+          const syncedBaseline: EnamMandiRecord[] = baseline.map((item) => {
+            const shift = dailyDeterministicShift(item.id + item.crop, todayKey);
+            const nextModal = Math.round(item.modal * (1 + shift));
+            const pct = Number((((nextModal - item.modal) / item.modal) * 100 + item.change * 0.25).toFixed(1));
+            return {
+              ...item,
+              modal: nextModal,
+              min: Math.round(item.min * (1 + shift * 0.9)),
+              max: Math.round(item.max * (1 + shift * 1.05)),
+              change: pct,
+              updateTime: `Synced ${syncedAt}`,
+              source: 'enam-daily-sync',
+            };
+          });
+
+          return {
+            records: [...liveRows, ...syncedBaseline],
+            liveConnected: true,
+            syncedAt,
+          };
+        }
       }
+    } catch {
+      clearTimeout(timeout);
     }
-  } catch {
-    clearTimeout(timeout);
   }
 
   // Daily deterministic e-NAM price sync fallback when offline / CORS blocked

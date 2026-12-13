@@ -1,0 +1,11 @@
+{
+  "name": "farm2fork-load-tests",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Farm2Fork K6 Baseline & 100-VU 60s Load Testing Suite with Excel & Markdown Reporting",
+  "scripts": {
+    "test": "node run-load-test.js",
+    "test:k6": "k6 run tests/baseline-load-test.js"
+  }
+}

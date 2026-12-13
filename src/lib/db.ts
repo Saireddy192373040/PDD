@@ -20,6 +20,7 @@ import type {
   Product,
 } from '../types';
 import { getSupabaseClient } from './supabase';
+import { maskAadhaar, sanitizeUserForClientStorage } from './security';
 
 const DB_PREFIX = 'ash_v4_db_';
 
@@ -65,7 +66,11 @@ function readLocal<K extends TableName>(table: K): TableSchemaMap[K][] {
 
 function writeLocal<K extends TableName>(table: K, rows: TableSchemaMap[K][]): void {
   try {
-    localStorage.setItem(DB_PREFIX + table, JSON.stringify(rows));
+    const safeRows =
+      table === 'users'
+        ? (rows as AppUser[]).map((u) => sanitizeUserForClientStorage(u))
+        : rows;
+    localStorage.setItem(DB_PREFIX + table, JSON.stringify(safeRows));
   } catch {
     // ignore quota errors
   }
@@ -157,14 +162,13 @@ function mapRowToSupabase<K extends TableName>(table: K, record: TableSchemaMap[
       id: r.id,
       farmer_id: r.farmer_id ?? null,
       username: r.username,
-      password: r.password ?? null,
       name: r.name,
       email: r.email,
       mobile: r.mobile ?? null,
       role: r.role,
       state: r.state ?? 'Andhra Pradesh',
       district: r.district ?? '',
-      aadhaar: r.aadhaar ?? null,
+      aadhaar_masked: r.aadhaar ? maskAadhaar(String(r.aadhaar)) : null,
       farm_name: r.farmName ?? null,
       company: r.company ?? null,
       land_size: r.landSize ?? null,

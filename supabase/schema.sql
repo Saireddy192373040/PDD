@@ -3,19 +3,18 @@
 -- Run this in your Supabase Dashboard -> SQL Editor
 -- ============================================================
 
--- 1. USERS & PROFILES
+-- 1. USERS & PROFILES (Passwords handled by Supabase Auth auth.users; never stored plaintext)
 CREATE TABLE IF NOT EXISTS public.users (
   id TEXT PRIMARY KEY,
   farmer_id TEXT,
   username TEXT UNIQUE,
-  password TEXT,
   name TEXT NOT NULL,
   email TEXT UNIQUE NOT NULL,
   mobile TEXT,
   role TEXT NOT NULL DEFAULT 'farmer' CHECK (role IN ('farmer', 'buyer', 'admin', 'expert')),
   state TEXT DEFAULT 'Andhra Pradesh',
   district TEXT DEFAULT '',
-  aadhaar TEXT,
+  aadhaar_masked TEXT,
   farm_name TEXT,
   company TEXT,
   land_size TEXT,
@@ -195,28 +194,102 @@ ALTER TABLE public.community_posts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.consultations ENABLE ROW LEVEL SECURITY;
 
--- Permissive policies for seamless Web + Mobile client & demo usage
--- Tighten these in production using auth.uid() checks as needed
+-- Least-Privilege Row Level Security Policies
+-- Public read-only catalog & feed tables (no anonymous writes/deletes)
 DO $$
 DECLARE
-  tbl TEXT;
+  pub_tbl TEXT;
 BEGIN
-  FOREACH tbl IN ARRAY ARRAY[
-    'users','farms','products','orders',
-    'market_prices','iot_readings','ai_scans',
-    'community_posts','notifications','consultations'
-  ]
+  FOREACH pub_tbl IN ARRAY ARRAY['products','market_prices','community_posts']
   LOOP
-    EXECUTE format('DROP POLICY IF EXISTS "Allow all read %I" ON public.%I', tbl, tbl);
-    EXECUTE format('CREATE POLICY "Allow all read %I" ON public.%I FOR SELECT USING (true)', tbl, tbl);
-    EXECUTE format('DROP POLICY IF EXISTS "Allow all insert %I" ON public.%I', tbl, tbl);
-    EXECUTE format('CREATE POLICY "Allow all insert %I" ON public.%I FOR INSERT WITH CHECK (true)', tbl, tbl);
-    EXECUTE format('DROP POLICY IF EXISTS "Allow all update %I" ON public.%I', tbl, tbl);
-    EXECUTE format('CREATE POLICY "Allow all update %I" ON public.%I FOR UPDATE USING (true)', tbl, tbl);
-    EXECUTE format('DROP POLICY IF EXISTS "Allow all delete %I" ON public.%I', tbl, tbl);
-    EXECUTE format('CREATE POLICY "Allow all delete %I" ON public.%I FOR DELETE USING (true)', tbl, tbl);
+    EXECUTE format('DROP POLICY IF EXISTS "Allow all read %I" ON public.%I', pub_tbl, pub_tbl);
+    EXECUTE format('DROP POLICY IF EXISTS "Allow all insert %I" ON public.%I', pub_tbl, pub_tbl);
+    EXECUTE format('DROP POLICY IF EXISTS "Allow all update %I" ON public.%I', pub_tbl, pub_tbl);
+    EXECUTE format('DROP POLICY IF EXISTS "Allow all delete %I" ON public.%I', pub_tbl, pub_tbl);
+    EXECUTE format('DROP POLICY IF EXISTS "Public read %I" ON public.%I', pub_tbl, pub_tbl);
+    EXECUTE format('CREATE POLICY "Public read %I" ON public.%I FOR SELECT USING (true)', pub_tbl, pub_tbl);
+    EXECUTE format('DROP POLICY IF EXISTS "Authenticated insert %I" ON public.%I', pub_tbl, pub_tbl);
+    EXECUTE format('CREATE POLICY "Authenticated insert %I" ON public.%I FOR INSERT WITH CHECK (auth.role() = ''authenticated'')', pub_tbl, pub_tbl);
+    EXECUTE format('DROP POLICY IF EXISTS "Authenticated update %I" ON public.%I', pub_tbl, pub_tbl);
+    EXECUTE format('CREATE POLICY "Authenticated update %I" ON public.%I FOR UPDATE USING (auth.role() = ''authenticated'')', pub_tbl, pub_tbl);
   END LOOP;
 END $$;
+
+-- Users: self-profile read/update or Admin JWT claim only; delete Admin only
+DROP POLICY IF EXISTS "Allow all read users" ON public.users;
+DROP POLICY IF EXISTS "Allow all insert users" ON public.users;
+DROP POLICY IF EXISTS "Allow all update users" ON public.users;
+DROP POLICY IF EXISTS "Allow all delete users" ON public.users;
+DROP POLICY IF EXISTS "Users self or admin read" ON public.users;
+CREATE POLICY "Users self or admin read" ON public.users FOR SELECT
+  USING (auth.uid()::text = id OR (auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');
+DROP POLICY IF EXISTS "Users self insert" ON public.users;
+CREATE POLICY "Users self insert" ON public.users FOR INSERT
+  WITH CHECK (auth.uid()::text = id AND role IN ('farmer', 'buyer'));
+DROP POLICY IF EXISTS "Users self or admin update" ON public.users;
+CREATE POLICY "Users self or admin update" ON public.users FOR UPDATE
+  USING (auth.uid()::text = id OR (auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');
+DROP POLICY IF EXISTS "Users admin delete" ON public.users;
+CREATE POLICY "Users admin delete" ON public.users FOR DELETE
+  USING ((auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');
+
+-- Products, Market Prices, Community Posts: public catalog read, owner/admin write
+DROP POLICY IF EXISTS "Authenticated update products" ON public.products;
+CREATE POLICY "Owner or admin update products" ON public.products FOR UPDATE
+  USING (auth.uid()::text = farmer_id OR (auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');
+DROP POLICY IF EXISTS "Owner or admin delete products" ON public.products;
+CREATE POLICY "Owner or admin delete products" ON public.products FOR DELETE
+  USING (auth.uid()::text = farmer_id OR (auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');
+
+-- Orders: strict buyer-self or admin access (prevents cross-user IDOR)
+DROP POLICY IF EXISTS "Allow all read orders" ON public.orders;
+DROP POLICY IF EXISTS "Allow all insert orders" ON public.orders;
+DROP POLICY IF EXISTS "Allow all update orders" ON public.orders;
+DROP POLICY IF EXISTS "Allow all delete orders" ON public.orders;
+DROP POLICY IF EXISTS "Orders authenticated read" ON public.orders;
+CREATE POLICY "Orders authenticated read" ON public.orders FOR SELECT
+  USING (auth.uid()::text = buyer_id OR (auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');
+DROP POLICY IF EXISTS "Orders authenticated insert" ON public.orders;
+CREATE POLICY "Orders authenticated insert" ON public.orders FOR INSERT
+  WITH CHECK (auth.uid()::text = buyer_id);
+DROP POLICY IF EXISTS "Orders admin update" ON public.orders;
+CREATE POLICY "Orders admin update" ON public.orders FOR UPDATE
+  USING ((auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');
+DROP POLICY IF EXISTS "Orders admin delete" ON public.orders;
+CREATE POLICY "Orders admin delete" ON public.orders FOR DELETE
+  USING ((auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');
+
+-- Owner-scoped private tables (farms, ai_scans, notifications, iot_readings, consultations)
+DROP POLICY IF EXISTS "Authenticated access farms" ON public.farms;
+CREATE POLICY "Farms owner or admin access" ON public.farms FOR ALL
+  USING (auth.uid()::text = farmer_id OR (auth.jwt() -> 'user_metadata' ->> 'role') = 'admin')
+  WITH CHECK (auth.uid()::text = farmer_id OR (auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');
+
+DROP POLICY IF EXISTS "Authenticated access ai_scans" ON public.ai_scans;
+CREATE POLICY "AI scans owner or admin access" ON public.ai_scans FOR ALL
+  USING (auth.uid()::text = user_id OR (auth.jwt() -> 'user_metadata' ->> 'role') = 'admin')
+  WITH CHECK (auth.uid()::text = user_id OR (auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');
+
+DROP POLICY IF EXISTS "Authenticated access notifications" ON public.notifications;
+CREATE POLICY "Notifications owner or admin access" ON public.notifications FOR ALL
+  USING (auth.uid()::text = user_id OR (auth.jwt() -> 'user_metadata' ->> 'role') = 'admin')
+  WITH CHECK (auth.uid()::text = user_id OR (auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');
+
+DROP POLICY IF EXISTS "Authenticated access iot_readings" ON public.iot_readings;
+CREATE POLICY "IoT readings owner or admin access" ON public.iot_readings FOR ALL
+  USING (
+    EXISTS (SELECT 1 FROM public.farms f WHERE f.id = farm_id AND f.farmer_id = auth.uid()::text)
+    OR (auth.jwt() -> 'user_metadata' ->> 'role') = 'admin'
+  )
+  WITH CHECK (
+    EXISTS (SELECT 1 FROM public.farms f WHERE f.id = farm_id AND f.farmer_id = auth.uid()::text)
+    OR (auth.jwt() -> 'user_metadata' ->> 'role') = 'admin'
+  );
+
+DROP POLICY IF EXISTS "Authenticated access consultations" ON public.consultations;
+CREATE POLICY "Consultations authenticated access" ON public.consultations FOR ALL
+  USING (auth.role() = 'authenticated')
+  WITH CHECK (auth.role() = 'authenticated');
 
 -- ============================================================
 -- ENABLE SUPABASE REALTIME (Safe idempotent block)

@@ -1,0 +1,32 @@
+name: QA Selenium E2E, Unit & 100-VU Load Suite
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  qa-selenium-load:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install app & QA dependencies
+        run: npm ci && npm --prefix selenium-web-tests ci
+
+      - name: Build production web & standalone bundles
+        run: npm run build:html
+
+      - name: Run Unit, Validation, Headless Selenium E2E & 100-VU 60s Load Test
+        run: npm --prefix selenium-web-tests test
+
+      - name: Upload Excel QA & Load Test Report (.xlsx)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Farm2Fork-Web-QA-Excel-Report
+          path: selenium-web-tests/reports/*.xlsx

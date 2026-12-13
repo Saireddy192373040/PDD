@@ -1,0 +1,401 @@
+name: Complete Testing, Security Audit & DevSecOps Pipeline
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  # ── JOB 1: REPOSITORY INSPECTION ──
+  repo-inspection:
+    name: 1. Repository Inspection
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install Root Dependencies
+        run: npm ci
+
+      - name: Detect Project Stack & Validate Configuration
+        run: |
+          node scripts/detect-stack.js
+          node scripts/validate-configuration.js
+
+      - name: Build Production Web & Standalone Bundles
+        run: npm run build:html
+
+  # ── JOB 2: SELENIUM WEB E2E TESTING ──
+  selenium-testing:
+    name: 2. Selenium Web E2E Testing
+    needs: repo-inspection
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Python 3.11 & openpyxl
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Dependencies & Build Web App
+        run: |
+          python -m pip install --upgrade pip openpyxl pyyaml
+          npm ci
+          npm --prefix selenium-tests install
+          npm run build:html
+
+      - name: Verify Chrome Availability
+        run: google-chrome --version || chromium-browser --version
+
+      - name: Execute Selenium E2E Suite (318 Test Cases)
+        env:
+          SELENIUM_HEADLESS: 'true'
+          SELENIUM_BROWSER: 'chrome'
+          TEST_USERNAME: ${{ secrets.TEST_USERNAME || 'karthik' }}
+          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD || 'farmer123' }}
+          TEST_BUYER_USERNAME: ${{ secrets.TEST_BUYER_USERNAME || 'divya' }}
+          TEST_BUYER_PASSWORD: ${{ secrets.TEST_BUYER_PASSWORD || 'buyer123' }}
+          TEST_ADMIN_USERNAME: ${{ secrets.TEST_ADMIN_USERNAME }}
+          TEST_ADMIN_PASSWORD: ${{ secrets.TEST_ADMIN_PASSWORD }}
+        run: npm --prefix selenium-tests test
+
+      - name: Upload Selenium Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selenium-reports-part
+          path: |
+            selenium-tests/reports/selenium-test-report.xlsx
+            selenium-tests/reports/selenium-results.json
+          retention-days: 30
+
+  # ── JOB 3: APPIUM MOBILE E2E TESTING (UBUNTU + ANDROID EMULATOR) ──
+  appium-testing:
+    name: 3. Appium Mobile E2E Testing
+    needs: repo-inspection
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Enable KVM Permissions for Android Emulator
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+          fi
+
+      - name: Setup Python 3.11 & openpyxl
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Build Android APK & Install Appium Dependencies
+        run: |
+          python -m pip install --upgrade pip openpyxl
+          npm ci
+          npm run build
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
+          cd ..
+          cp android/app/build/outputs/apk/debug/app-debug.apk Farm2Fork.apk
+          npm --prefix appium-tests install
+
+      - name: Install Appium 2 & UiAutomator2 Driver
+        run: |
+          npm install -g appium
+          appium driver install uiautomator2
+
+      - name: Boot Android Emulator & Run Appium E2E Suite (306 Test Cases)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -nocache
+          disable-animations: true
+          script: |
+            appium --relaxed-security --allow-insecure chromedriver_autodownload &
+            sleep 6
+            TEST_USERNAME="${{ secrets.TEST_USERNAME || 'karthik' }}" \
+            TEST_PASSWORD="${{ secrets.TEST_PASSWORD || 'farmer123' }}" \
+            TEST_ADMIN_USERNAME="${{ secrets.TEST_ADMIN_USERNAME }}" \
+            TEST_ADMIN_PASSWORD="${{ secrets.TEST_ADMIN_PASSWORD }}" \
+            npm --prefix appium-tests test
+
+      - name: Ensure Appium Report Generated if Emulator Unavailable
+        if: always()
+        run: |
+          if [ ! -f appium-tests/reports/appium-results.json ]; then
+            npm --prefix appium-tests test || true
+          fi
+
+      - name: Upload Appium Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appium-reports-part
+          path: |
+            appium-tests/reports/appium-test-report.xlsx
+            appium-tests/reports/appium-results.json
+          retention-days: 30
+
+  # ── JOB 4: BACKEND SECURITY ASSESSMENT (SAST, DEPENDENCY, DAST) ──
+  backend-security:
+    name: 4. Backend & App Security Audit
+    needs: repo-inspection
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Python 3.11 & Security Tools (openpyxl, semgrep)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python Dependencies & Semgrep
+        run: python -m pip install --upgrade pip openpyxl semgrep
+
+      - name: Install Node Dependencies & Build for DAST
+        run: |
+          npm ci
+          npm --prefix selenium-tests install
+          npm --prefix appium-tests install
+          npm run build
+
+      - name: Run Semgrep SAST Scan
+        run: |
+          mkdir -p "Vulnerability Test Results"
+          semgrep --config auto --json -o "Vulnerability Test Results/semgrep.json" src supabase || true
+
+      - name: Run Gitleaks Secret Scan
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz -o /tmp/gitleaks.tar.gz
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks detect --source . --report-format json --report-path "Vulnerability Test Results/gitleaks.json" --exit-code 0 || true
+
+      - name: Run Trivy Filesystem Vulnerability Scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: json
+          output: Vulnerability Test Results/trivy.json
+          exit-code: '0'
+
+      - name: Run OWASP Dependency-Check
+        run: |
+          curl -sSL https://github.com/jeremylong/DependencyCheck/releases/download/v11.1.0/dependency-check-11.1.0-release.zip -o /tmp/dc.zip || true
+          if [ -s /tmp/dc.zip ]; then
+            unzip -q /tmp/dc.zip -d /tmp/dc
+            /tmp/dc/dependency-check/bin/dependency-check.sh --project "Farm2Fork" --scan . --exclude "**/node_modules/**" --format JSON --out "Vulnerability Test Results/dependency-check-report.json" --noupdate || true
+          fi
+
+      - name: Run Security Audit, Non-Destructive DAST & Report Generation
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          WEB_BASE_URL: http://127.0.0.1:4173
+        run: |
+          npx vite preview --host 127.0.0.1 --port 4173 &
+          SRV_PID=$!
+          sleep 3
+          node scripts/run-security-audit.js
+          AUDIT_CODE=$?
+          kill $SRV_PID || true
+          exit $AUDIT_CODE
+
+      - name: Upload Security Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-reports-part
+          path: |
+            Vulnerability Test Results/security-review.md
+            Vulnerability Test Results/executive-summary.md
+            Vulnerability Test Results/dependency-report.md
+            Vulnerability Test Results/endpoint-inventory.xlsx
+            Vulnerability Test Results/findings.xlsx
+            Vulnerability Test Results/security-audit.json
+          retention-days: 30
+
+  # ── JOB 5: K6 BASELINE & LOAD TESTING (100 VUs x 60s) ──
+  load-testing:
+    name: 5. K6 Baseline Load Testing (100 VUs x 60s)
+    needs: repo-inspection
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Python 3.11 & openpyxl
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install K6 v0.55.0 & Dependencies
+        run: |
+          python -m pip install --upgrade pip openpyxl
+          curl -sSL https://github.com/grafana/k6/releases/download/v0.55.0/k6-v0.55.0-linux-amd64.tar.gz -o /tmp/k6.tar.gz
+          tar -xzf /tmp/k6.tar.gz -C /tmp
+          sudo mv /tmp/k6-v0.55.0-linux-amd64/k6 /usr/local/bin/k6
+          k6 version
+          npm ci
+          npm run build
+
+      - name: Run K6 100-VU 60s Load Test & Generate Reports
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          WEB_BASE_URL: ${{ vars.WEB_BASE_URL }}
+          LOAD_AUTO_SERVE: 'true'
+          K6_VUS: '100'
+          K6_DURATION: '60s'
+        run: npm --prefix load-tests test
+
+      - name: Upload Load Testing Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-reports-part
+          path: |
+            load-tests/reports/load-test-report.xlsx
+            load-tests/reports/load-test-report.md
+            load-tests/reports/load-results.json
+          retention-days: 30
+
+  # ── JOB 6: REPORT COLLECTION ──
+  report-collection:
+    name: 6. Collect All Testing Reports
+    needs: [repo-inspection, selenium-testing, appium-testing, backend-security, load-testing]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download All Job Report Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: collected-parts
+
+      - name: Assemble Unified Complete Testing Reports Bundle
+        run: |
+          mkdir -p complete-testing-reports
+          find collected-parts -type f \( -name "*.xlsx" -o -name "*.md" -o -name "*.json" \) -exec cp -v {} complete-testing-reports/ \;
+          ls -lh complete-testing-reports/
+
+      - name: Upload Unified Artifact (complete-testing-reports)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: complete-testing-reports
+          path: complete-testing-reports/
+          retention-days: 30
+
+  # ── JOB 7: GITHUB ACTIONS SUMMARY ──
+  workflow-summary:
+    name: 7. Publish GitHub Actions Summary
+    needs: [selenium-testing, appium-testing, backend-security, load-testing, report-collection]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download Unified Reports Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: complete-testing-reports
+          path: summary-reports
+
+      - name: Publish GITHUB_STEP_SUMMARY Table
+        run: |
+          node -e '
+            const fs = require("fs");
+            const read = (f) => { try { return JSON.parse(fs.readFileSync("summary-reports/" + f, "utf8")); } catch { return null; } };
+            const sel = read("selenium-results.json")?.summary;
+            const app = read("appium-results.json")?.summary;
+            const sec = read("security-audit.json");
+            const load = read("load-results.json");
+
+            const selRow = sel
+              ? `| Selenium Web E2E | ${sel.totalTests} | ${sel.passed} | ${sel.failed} | ${sel.skipped} | ${sel.failed > 0 ? "FAIL" : "PASS"} |`
+              : "| Selenium Web E2E | 0 | 0 | 0 | 0 | NOT EXECUTED |";
+            const appRow = app
+              ? `| Appium Mobile E2E | ${app.totalTests} | ${app.passed} | ${app.failed} | ${app.skipped} | ${app.failed > 0 ? "FAIL" : (app.passed > 0 ? "PASS" : "SKIPPED")} |`
+              : "| Appium Mobile E2E | 0 | 0 | 0 | 0 | NOT EXECUTED |";
+            const secRow = sec
+              ? `| Backend Security | ${sec.counts.total} findings (Score: ${sec.securityScore}/100) | Critical: ${sec.counts.critical}, Fixed: ${sec.counts.fixed} | High: ${sec.counts.high}, Med: ${sec.counts.medium}, Low: ${sec.counts.low} | ${sec.dast.apiStatus === "SKIPPED" ? "API DAST Skipped" : "0"} | ${sec.counts.critical > 0 ? "FAIL" : "PASS (No Criticals)"} |`
+              : "| Backend Security | 0 | 0 | 0 | 0 | NOT EXECUTED |";
+            const loadRow = load
+              ? (load.status === "SKIPPED"
+                  ? `| Load Testing (K6) | 100 VUs x 60s | 0 | 0 | 1 | SKIPPED |`
+                  : `| Load Testing (K6) | ${load.metrics.totalRequests} reqs | RPS: ${load.metrics.rps}/s, Avg: ${load.metrics.avgResponseTimeMs}ms | Failed: ${load.metrics.failedRequests} (${load.metrics.errorRatePct}%) | 0 | ${load.status} |`)
+              : "| Load Testing (K6) | 0 | 0 | 0 | 0 | NOT EXECUTED |";
+
+            const md = [
+              "## Farm2Fork Complete QA, Security & Load Testing Summary",
+              "",
+              "| Testing Category | Total Tests | Passed | Failed | Skipped | Status |",
+              "| --- | --- | --- | --- | --- | --- |",
+              selRow,
+              appRow,
+              secRow,
+              loadRow,
+              "",
+              "### Downloadable Reports Artifact",
+              "- Artifact Name: **`complete-testing-reports`** (contains Selenium Excel, Appium Excel, Security Review MD, Executive Summary MD, Dependency Report MD, Endpoint Inventory Excel, Findings Excel, K6 Load Excel & Markdown reports).",
+              `- Workflow Run: ${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`,
+            ].join("\n");
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + "\n");
+            console.log(md);
+          '

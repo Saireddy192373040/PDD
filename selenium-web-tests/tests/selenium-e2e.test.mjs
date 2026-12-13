@@ -137,6 +137,11 @@ export async function runSeleniumE2E() {
     await clickButtonContaining(label, '//aside');
   }
 
+  async function selectOptionByValue(sel, val) {
+    const opt = await sel.findElement(By.css(`option[value="${val}"]`));
+    await opt.click();
+  }
+
   try {
     console.log(`\n🌐 Running Complete Selenium E2E Suite (${browserName}) against ${baseUrl}...`);
     await driver.manage().setTimeouts({ implicit: 2500, pageLoad: 25000 });
@@ -196,12 +201,14 @@ export async function runSeleniumE2E() {
 
     await step(['e2e_language_switch', 'e2e_gps_refresh', 'e2e_sidebar_collapse', 'e2e_farmer_notif_link', 'e2e_farmer_ml_link'], 'Test Language Switcher, GPS Refresh, Sidebar Collapse & Dashboard Shortcuts', async () => {
       const langSel = await driver.findElement(By.xpath('//header//select[@aria-label="Select Language"]'));
-      await langSel.sendKeys('hi');
+      await selectOptionByValue(langSel, 'hi');
       await driver.sleep(150);
-      await langSel.sendKeys('en');
-      await driver.findElement(By.xpath('//header//button[contains(., "📍")]')).click();
-      await driver.findElement(By.xpath('//button[@title="Collapse sidebar"]')).click();
-      await driver.findElement(By.xpath('//button[@title="Collapse sidebar"]')).click();
+      await selectOptionByValue(langSel, 'en');
+      await driver.wait(until.elementLocated(By.xpath('//aside//button[contains(., "Seasonal Demand Map")]')), 5000);
+      await clickXpath('//header//button[contains(., "📍")]');
+      await clickXpath('//button[@title="Collapse sidebar"]');
+      await clickXpath('//button[@title="Collapse sidebar"]');
+      await driver.wait(until.elementLocated(By.xpath('//aside//button[contains(., "Seasonal Demand Map")]')), 5000);
       await clickButtonContaining('Open ML Predictor');
       await driver.wait(until.elementLocated(By.xpath('//*[contains(text(), "Machine Learning Future Price Predictor")]')), 6000);
       return 'Header controls, collapse, and ML shortcut verified';
@@ -214,10 +221,10 @@ export async function runSeleniumE2E() {
         await clickButtonContaining('Sync e-NAM Daily Prices');
         await driver.sleep(350);
         const stateSel = await driver.findElements(By.css('main select'));
-        await stateSel[0].sendKeys('Gujarat');
+        await selectOptionByValue(stateSel[0], 'Gujarat');
         await driver.sleep(300);
         assert.ok((await bodyText()).includes('Unjha Cumin') && (await bodyText()).includes('Confidence:'));
-        await stateSel[2].sendKeys('Turmeric');
+        await selectOptionByValue(stateSel[2], 'Turmeric');
         await driver.sleep(200);
         await clickButtonContaining('🔔 Alert');
         await clickButtonContaining('🔍 Search Crop');
@@ -264,7 +271,8 @@ export async function runSeleniumE2E() {
         await driver.sleep(200);
         assert.ok((await bodyText()).includes('Organic Turmeric Finger'));
         await searchIn.clear();
-        await driver.findElement(By.xpath('//main//select')).sendKeys('Price: High to Low');
+        const sortSel = await driver.findElement(By.xpath('//main//select'));
+        await selectOptionByValue(sortSel, 'price-desc');
         await clickButtonContaining('List My Produce');
         await driver.findElement(By.xpath('//input[contains(@placeholder, "Produce Title")]')).sendKeys('Erode Organic Honey Ginger');
         await clickButtonContaining('Publish Produce Listing');
@@ -560,7 +568,7 @@ export async function runSeleniumE2E() {
         const ordSelect = await driver.findElement(
           By.xpath('//tr[contains(., "ORD-20261212")]//select')
         );
-        await ordSelect.sendKeys('Delivered');
+        await selectOptionByValue(ordSelect, 'delivered');
         await driver.sleep(250);
         return 'Admin orders master ledger & status update verified';
       }

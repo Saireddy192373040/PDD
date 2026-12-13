@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -24,6 +24,19 @@ function loadEnv() {
 
 loadEnv();
 
+function preloadDistFiles(dir, baseDir = dir, cache = new Map()) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      preloadDistFiles(full, baseDir, cache);
+    } else {
+      const rel = '/' + path.relative(baseDir, full).replace(/\\/g, '/');
+      cache.set(rel, fs.readFileSync(full));
+    }
+  }
+  return cache;
+}
+
 function startLocalDistServer() {
   const distDir = path.join(ROOT, 'dist');
   if (!fs.existsSync(path.join(distDir, 'index.html'))) return null;
@@ -33,23 +46,41 @@ function startLocalDistServer() {
     '.css': 'text/css; charset=utf-8',
     '.json': 'application/json',
     '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.ico': 'image/x-icon',
   };
+  const cache = preloadDistFiles(distDir);
+  const indexBuf = cache.get('/index.html');
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
       const reqPath = (req.url || '/').split('?')[0];
-      let filePath = path.join(distDir, reqPath === '/' ? 'index.html' : reqPath);
-      if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-        filePath = path.join(distDir, 'index.html');
-      }
-      const ext = path.extname(filePath).toLowerCase();
-      res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
-      fs.createReadStream(filePath).pipe(res);
+      const normalized = reqPath === '/' ? '/index.html' : reqPath;
+      const hit = cache.get(normalized);
+      const buf = hit || indexBuf;
+      const ext = path.extname(hit ? normalized : '/index.html').toLowerCase();
+      res.writeHead(200, {
+        'Content-Type': MIME[ext] || 'application/octet-stream',
+        'Content-Length': buf.length,
+      });
+      res.end(buf);
     });
     server.on('error', reject);
     server.listen(0, '127.0.0.1', () => {
       const addr = server.address();
       resolve({ server, url: `http://127.0.0.1:${addr.port}` });
     });
+  });
+}
+
+function runK6Async(scriptPath, env) {
+  return new Promise((resolve, reject) => {
+    const child = spawn('k6', ['run', scriptPath], {
+      cwd: __dirname,
+      stdio: 'inherit',
+      env,
+    });
+    child.on('error', reject);
+    child.on('close', (code) => resolve({ status: code ?? 1 }));
   });
 }
 
@@ -184,19 +215,14 @@ async function main() {
     } else {
       console.log(`⚡ Running K6 Load Test: ${vus} VUs for ${duration} against ${targetUrl}...`);
       const summaryPath = path.join(REPORTS_DIR, 'k6-summary.json');
-      const k6Run = spawnSync(
-        'k6',
-        ['run', path.join(__dirname, 'tests', 'baseline-load-test.js')],
+      const k6Run = await runK6Async(
+        path.join(__dirname, 'tests', 'baseline-load-test.js'),
         {
-          cwd: __dirname,
-          stdio: 'inherit',
-          env: {
-            ...process.env,
-            K6_TARGET_URL: targetUrl,
-            K6_VUS: String(vus),
-            K6_DURATION: duration,
-            K6_SUMMARY_PATH: summaryPath,
-          },
+          ...process.env,
+          K6_TARGET_URL: targetUrl,
+          K6_VUS: String(vus),
+          K6_DURATION: duration,
+          K6_SUMMARY_PATH: summaryPath,
         }
       );
 

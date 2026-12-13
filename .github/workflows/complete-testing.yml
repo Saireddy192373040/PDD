@@ -64,6 +64,7 @@ jobs:
           python -m pip install --upgrade pip openpyxl pyyaml
           npm ci
           npm --prefix selenium-tests install
+          npm run build
           npm run build:html
 
       - name: Verify Chrome Availability
@@ -112,8 +113,18 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Configure Preinstalled Android SDK
+        run: |
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=${SDK_DIR}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK_DIR}" >> "$GITHUB_ENV"
+          echo "${SDK_DIR}/platform-tools" >> "$GITHUB_PATH"
+          echo "${SDK_DIR}/emulator" >> "$GITHUB_PATH"
+          CMDLINE_BIN=$(ls -d "${SDK_DIR}"/cmdline-tools/*/bin 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$CMDLINE_BIN" ]; then
+            echo "$CMDLINE_BIN" >> "$GITHUB_PATH"
+            yes | "${CMDLINE_BIN}/sdkmanager" --licenses >/dev/null 2>&1 || true
+          fi
 
       - name: Enable KVM Permissions for Android Emulator
         run: |
@@ -141,7 +152,7 @@ jobs:
 
       - name: Install Appium 2 & UiAutomator2 Driver
         run: |
-          npm install -g appium
+          npm install -g appium@^2
           appium driver install uiautomator2
 
       - name: Boot Android Emulator & Run Appium E2E Suite (306 Test Cases)
@@ -153,13 +164,18 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -nocache
           disable-animations: true
           script: |
-            appium --relaxed-security --allow-insecure chromedriver_autodownload &
-            sleep 6
+            appium --relaxed-security --allow-insecure chromedriver_autodownload > /tmp/appium.log 2>&1 &
+            for i in $(seq 1 30); do
+              if curl -sf http://127.0.0.1:4723/status >/dev/null; then
+                break
+              fi
+              sleep 1
+            done
             TEST_USERNAME="${{ secrets.TEST_USERNAME || 'karthik' }}" \
             TEST_PASSWORD="${{ secrets.TEST_PASSWORD || 'farmer123' }}" \
             TEST_ADMIN_USERNAME="${{ secrets.TEST_ADMIN_USERNAME }}" \
             TEST_ADMIN_PASSWORD="${{ secrets.TEST_ADMIN_PASSWORD }}" \
-            npm --prefix appium-tests test
+            npm --prefix appium-tests test || (tail -n 50 /tmp/appium.log && false)
 
       - name: Ensure Appium Report Generated if Emulator Unavailable
         if: always()
@@ -222,13 +238,10 @@ jobs:
           /tmp/gitleaks detect --source . --report-format json --report-path "Vulnerability Test Results/gitleaks.json" --exit-code 0 || true
 
       - name: Run Trivy Filesystem Vulnerability Scan
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: fs
-          scan-ref: .
-          format: json
-          output: Vulnerability Test Results/trivy.json
-          exit-code: '0'
+        run: |
+          curl -sSL https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz -o /tmp/trivy.tar.gz
+          tar -xzf /tmp/trivy.tar.gz -C /tmp trivy
+          /tmp/trivy fs --format json --output "Vulnerability Test Results/trivy.json" --exit-code 0 . || true
 
       - name: Run OWASP Dependency-Check
         run: |

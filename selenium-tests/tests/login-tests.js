@@ -310,8 +310,7 @@ export async function runLoginTests(driver, baseUrl, recorder = new TestRecorder
     const gEmail = await driver.findElement(By.xpath('//input[@placeholder="yourname@gmail.com"]'));
     await auth.typeReact(gEmail, 'badgmail');
     await auth.clickButton('Continue with Google →');
-    await driver.sleep(200);
-    assert.ok((await auth.bodyText()).includes('valid Gmail'));
+    await auth.waitBodyContains('valid Gmail');
     return 'Invalid Gmail rejected in Google picker';
   });
 
@@ -501,8 +500,7 @@ export async function runLoginTests(driver, baseUrl, recorder = new TestRecorder
     const emailIn = await driver.findElement(By.xpath('//input[@type="email"]'));
     await auth.typeReact(emailIn, 'invalid');
     await auth.clickButton('Send Reset Email');
-    await driver.sleep(200);
-    assert.ok((await auth.bodyText()).includes('registered email address'));
+    await auth.waitBodyContains('registered email address');
     return 'Forgot password rejects invalid email';
   });
 
@@ -510,8 +508,7 @@ export async function runLoginTests(driver, baseUrl, recorder = new TestRecorder
     const emailIn = await driver.findElement(By.xpath('//input[@type="email"]'));
     await auth.typeReact(emailIn, 'karthik.subramanian@farm2fork.in');
     await auth.clickButton('Send Reset Email');
-    await driver.sleep(200);
-    assert.ok((await auth.bodyText()).includes('Supabase not connected') || (await auth.bodyText()).includes('reset link'));
+    await auth.waitBodyContains(['Supabase not connected', 'reset link']);
     return 'Forgot password valid email feedback shown';
   });
 

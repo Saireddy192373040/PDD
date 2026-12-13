@@ -46,6 +46,14 @@ export class BasePage {
     return await this.driver.findElement(By.tagName('body')).getText();
   }
 
+  async waitBodyContains(substrOrList, timeout = this.timeout) {
+    const needles = Array.isArray(substrOrList) ? substrOrList : [substrOrList];
+    await this.driver.wait(async () => {
+      const txt = await this.driver.findElement(By.tagName('body')).getText();
+      return needles.some((s) => txt.includes(s));
+    }, timeout, `Timed out waiting for text: ${needles.join(' OR ')}`);
+  }
+
   async setViewport(width, height) {
     await this.driver.manage().window().setRect({ width, height, x: 0, y: 0 });
   }

@@ -7,6 +7,10 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+concurrency:
+  group: complete-testing-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   security-events: write
@@ -168,7 +172,7 @@ jobs:
           target: google_apis
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -nocache
           disable-animations: true
-          script: bash scripts/ci-run-appium.sh
+          script: bash scripts/ci-run-appium.sh appium-tests
 
       - name: Ensure Appium Report Generated if Emulator Unavailable
         if: always()

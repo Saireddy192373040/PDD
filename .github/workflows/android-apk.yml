@@ -3,7 +3,13 @@ name: Build Farm2Fork Android APK
 on:
   push:
     branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
   workflow_dispatch:
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -11,12 +17,14 @@ permissions:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
 
       - uses: actions/setup-java@v4
         with:
@@ -30,16 +38,21 @@ jobs:
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug
 
-      - name: Copy cleanly as Farm2Fork.apk
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk Farm2Fork.apk
+      - name: Verify & Copy Farm2Fork.apk
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Farm2Fork.apk
+          test -s Farm2Fork.apk
+          ls -lh Farm2Fork.apk
 
       - name: Upload Farm2Fork Android APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Farm2Fork-Android-APK
           path: Farm2Fork.apk
+          retention-days: 30
 
       - name: Publish Direct APK to GitHub Releases
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: app-latest

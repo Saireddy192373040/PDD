@@ -1,22 +1,56 @@
 name: QA Appium Android Mobile E2E Suite
 
 on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
   workflow_dispatch:
+
+concurrency:
+  group: qa-appium-android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   appium-android-e2e:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
+
+      - name: Configure Preinstalled Android SDK
+        run: |
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=${SDK_DIR}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK_DIR}" >> "$GITHUB_ENV"
+          echo "${SDK_DIR}/platform-tools" >> "$GITHUB_PATH"
+          echo "${SDK_DIR}/emulator" >> "$GITHUB_PATH"
+          CMDLINE_BIN=$(ls -d "${SDK_DIR}"/cmdline-tools/*/bin 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$CMDLINE_BIN" ]; then
+            echo "$CMDLINE_BIN" >> "$GITHUB_PATH"
+            yes | "${CMDLINE_BIN}/sdkmanager" --licenses >/dev/null 2>&1 || true
+          fi
+
+      - name: Enable KVM Permissions for Android Emulator
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+          fi
 
       - name: Install dependencies & build Android Debug APK
         run: |
@@ -26,21 +60,26 @@ jobs:
           cd android && chmod +x gradlew && ./gradlew assembleDebug
           cd ..
           cp android/app/build/outputs/apk/debug/app-debug.apk Farm2Fork.apk
+          test -s Farm2Fork.apk
           npm --prefix appium-mobile-tests ci
 
       - name: Install Appium 2 & UiAutomator2 Driver
         run: |
-          npm install -g appium
-          appium driver install uiautomator2
+          npm install -g appium@^2
+          appium driver install uiautomator2@4.2.9
 
       - name: Boot Android Emulator & Run Appium E2E Suite
+        env:
+          TEST_ADMIN_USERNAME: ${{ secrets.TEST_ADMIN_USERNAME }}
+          TEST_ADMIN_PASSWORD: ${{ secrets.TEST_ADMIN_PASSWORD }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          script: |
-            appium --relaxed-security &
-            sleep 6
-            npm --prefix appium-mobile-tests test
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -nocache
+          disable-animations: true
+          script: bash scripts/ci-run-appium.sh appium-mobile-tests
 
       - name: Upload Appium Android Excel Report (.xlsx)
         if: always()
@@ -48,3 +87,4 @@ jobs:
         with:
           name: Farm2Fork-Appium-Android-Report
           path: appium-mobile-tests/reports/*.xlsx
+          retention-days: 30

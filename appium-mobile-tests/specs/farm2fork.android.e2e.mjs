@@ -4,9 +4,16 @@ export async function runAndroidAppiumSpecs(browser) {
   const results = {};
   const executionLog = [];
 
-  // Switch Capacitor WebView context inside native Android app
-  const contexts = await browser.getContexts();
-  const webviewCtx = contexts.find((c) => c.includes('WEBVIEW_in.farm2fork') || c.includes('WEBVIEW'));
+  // Wait up to 15s for Capacitor WEBVIEW context inside native Android app
+  let contexts = [];
+  let webviewCtx;
+  const deadline = Date.now() + 15000;
+  while (Date.now() < deadline) {
+    contexts = await browser.getContexts();
+    webviewCtx = contexts.find((c) => c.includes('WEBVIEW_in.farm2fork') || c.includes('WEBVIEW'));
+    if (webviewCtx) break;
+    await new Promise((r) => setTimeout(r, 500));
+  }
   assert.ok(webviewCtx, `Expected Capacitor WEBVIEW context, got: ${contexts.join(', ')}`);
   await browser.switchContext(webviewCtx);
 
@@ -33,13 +40,42 @@ export async function runAndroidAppiumSpecs(browser) {
   const tapBtn = async (text) => {
     const el = await browser.$(`//button[contains(., "${text}")]`);
     await el.waitForExist({ timeout: 8000 });
-    await el.click();
+    await browser.execute((node) => {
+      node.scrollIntoView({ block: 'center' });
+      node.click();
+    }, el);
+  };
+
+  const tapXp = async (xp) => {
+    const el = await browser.$(xp);
+    await el.waitForExist({ timeout: 8000 });
+    await browser.execute((node) => {
+      node.scrollIntoView({ block: 'center' });
+      node.click();
+    }, el);
+    return el;
+  };
+
+  const setReactInput = async (xp, val) => {
+    const el = await browser.$(xp);
+    await el.waitForExist({ timeout: 8000 });
+    await browser.execute(
+      (input, value) => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+        setter.call(input, value);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      },
+      el,
+      val
+    );
   };
 
   // 1. Standalone APK Launches Natively on Login Screen
   await mobileStep(['appium_native_launch', 'appium_login_screen'], 'Native APK launches MainActivity directly on Login Screen (3 Categories)', async () => {
+    await (await browser.$('//*[contains(text(), "Welcome Back")]')).waitForExist({ timeout: 8000 });
     const body = await (await browser.$('body')).getText();
-    assert.ok(body.includes('Welcome to Farm2Fork') && body.includes('1. Farmer') && body.includes('2. Buyer') && body.includes('3. Admin'));
+    assert.ok((body.includes('Welcome Back') || body.includes('Welcome to Farm2Fork')) && body.includes('1. Farmer') && body.includes('2. Buyer') && body.includes('3. Admin'));
     return `WEBVIEW ${webviewCtx} mounted Login UI cleanly without browser chrome`;
   });
 
@@ -70,10 +106,9 @@ export async function runAndroidAppiumSpecs(browser) {
       await tapBtn('2. Buyer');
       await tapBtn('Divya');
       await (await browser.$('//*[contains(text(), "Direct Farmer Sourcing")]')).waitForExist({ timeout: 8000 });
-      const addBtn = await browser.$('//button[contains(., "+ Add to Cart")]');
-      await addBtn.click();
+      await tapXp('//button[contains(., "+ Add to Cart")]');
       await tapBtn('🛒 Add to Cart');
-      await (await browser.$('//button[@title="Cart"]')).click();
+      await tapXp('//button[@title="Cart"]');
       await tapBtn('Proceed to Direct Checkout');
       await tapBtn('Authorize');
       await (await browser.$('//*[contains(text(), "My Real Total Spent")]')).waitForExist({ timeout: 8000 });
@@ -83,28 +118,38 @@ export async function runAndroidAppiumSpecs(browser) {
     }
   );
 
-  // 4. Admin Mobile End-to-End (Sai Reddy / Saireddy@720 -> Farmers/Buyers -> State Stocks -> Tally)
-  await mobileStep(
-    ['appium_admin_dash', 'appium_manage_farmers', 'appium_manage_buyers', 'appium_state_stocks', 'appium_analytics_tally', 'appium_db_scroll', 'appium_admin_e2e'],
-    'Admin Mobile E2E (Sai Reddy -> Farmer Detail -> State Stocks -> Revenue Tally)',
-    async () => {
-      await tapBtn('3. Admin');
-      const userIn = await browser.$('//input[@type="text"]');
-      await userIn.setValue('Sai Reddy');
-      const pwIn = await browser.$('//input[@type="password"]');
-      await pwIn.setValue('Saireddy@720');
-      await tapBtn('Sign In as ADMIN');
-      await (await browser.$('//*[contains(text(), "Master Ledger Reconciliation")]')).waitForExist({ timeout: 8000 });
-      await tapBtn('Farmers');
-      await tapBtn('Karthik Subramanian');
-      await tapBtn('Close');
-      await tapBtn('Map/Stock');
-      await tapBtn('State-Wise Product Stocks');
-      await tapBtn('Tally');
-      assert.ok((await (await browser.$('body')).getText()).includes('LEDGER 100% TALLIED'));
-      return 'Mobile Admin inspect, State Stocks, and ₹0 Tally verified on APK';
-    }
-  );
+  // 4. Admin Mobile End-to-End (configured via GitHub Secrets TEST_ADMIN_USERNAME / TEST_ADMIN_PASSWORD)
+  const adminKeys = ['appium_admin_dash', 'appium_manage_farmers', 'appium_manage_buyers', 'appium_state_stocks', 'appium_analytics_tally', 'appium_db_scroll', 'appium_admin_e2e'];
+  const adminUser = (process.env.TEST_ADMIN_USERNAME || '').trim();
+  const adminPass = (process.env.TEST_ADMIN_PASSWORD || '').trim();
+
+  if (adminUser && adminPass) {
+    await mobileStep(
+      adminKeys,
+      'Admin Mobile E2E (Admin -> Farmer Detail -> State Stocks -> Revenue Tally)',
+      async () => {
+        await tapBtn('3. Admin');
+        await setReactInput('//input[@type="text"]', adminUser);
+        await setReactInput('//input[@type="password"]', adminPass);
+        await tapBtn('Sign In as ADMIN');
+        await (await browser.$('//*[contains(text(), "Master Ledger Reconciliation")]')).waitForExist({ timeout: 8000 });
+        await tapBtn('Farmers');
+        await tapBtn('Karthik Subramanian');
+        await tapBtn('Close');
+        await tapBtn('Map/Stock');
+        await tapBtn('State-Wise Product Stocks');
+        await tapBtn('Tally');
+        assert.ok((await (await browser.$('body')).getText()).includes('LEDGER 100% TALLIED'));
+        return 'Mobile Admin inspect, State Stocks, and ₹0 Tally verified on APK';
+      }
+    );
+  } else {
+    const reason = 'SKIPPED: TEST_ADMIN_USERNAME / TEST_ADMIN_PASSWORD not configured in environment/GitHub Secrets';
+    adminKeys.forEach((k) => {
+      results[k] = { status: 'SKIPPED', actual: reason, durationMs: 0 };
+    });
+    executionLog.push({ step: 'Admin Mobile E2E', status: 'SKIPPED', ms: 0, detail: reason });
+  }
 
   return { results, executionLog, webviewCtx };
 }

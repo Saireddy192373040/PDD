@@ -15,7 +15,7 @@ for attempt in $(seq 1 "$max_attempts"); do
   fi
 
   if [ "$attempt" -lt "$max_attempts" ]; then
-    delay=$((attempt * 30))
+    delay=$((30 * (2 ** (attempt - 1))))
     echo "Gradle build failed; retrying in ${delay} seconds..."
     sleep "$delay"
   fi

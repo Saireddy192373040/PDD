@@ -26,11 +26,23 @@ jobs:
           node-version: 20
           cache: npm
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
       - name: Install app & QA dependencies
         run: npm ci && npm --prefix selenium-web-tests ci
 
-      - name: Build production web & standalone bundles
-        run: npm run build && npm run build:html
+      - name: Build production web, standalone & Android APK bundles
+        run: |
+          npm run build
+          npm run build:html
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
+          cd ..
+          cp android/app/build/outputs/apk/debug/app-debug.apk Farm2Fork.apk
+          test -s Farm2Fork.apk
 
       - name: Verify Chrome Availability
         run: google-chrome --version || chromium-browser --version

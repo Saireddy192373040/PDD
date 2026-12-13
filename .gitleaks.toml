@@ -3,12 +3,12 @@ title = "Farm2Fork Gitleaks Configuration"
 [extend]
 useDefault = true
 
-[[allowlists]]
+[allowlist]
 description = "Allow non-secret salted SHA-256 demo password digests and generated audit reports"
-regexTarget = "match"
+regexTarget = "line"
 regexes = [
   '''sha256:f2f_demo_salt_v1:[0-9a-f]{64}''',
 ]
 paths = [
-  '''^Vulnerability Test Results/''',
+  '''Vulnerability Test Results/.*''',
 ]

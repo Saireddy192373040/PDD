@@ -156,6 +156,11 @@ jobs:
           appium driver install uiautomator2@4.2.9
 
       - name: Boot Android Emulator & Run Appium E2E Suite (306 Test Cases)
+        env:
+          TEST_USERNAME: ${{ secrets.TEST_USERNAME || 'karthik' }}
+          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD || 'farmer123' }}
+          TEST_ADMIN_USERNAME: ${{ secrets.TEST_ADMIN_USERNAME }}
+          TEST_ADMIN_PASSWORD: ${{ secrets.TEST_ADMIN_PASSWORD }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -163,19 +168,7 @@ jobs:
           target: google_apis
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -nocache
           disable-animations: true
-          script: |
-            appium --relaxed-security --allow-insecure chromedriver_autodownload > /tmp/appium.log 2>&1 &
-            for i in $(seq 1 30); do
-              if curl -sf http://127.0.0.1:4723/status >/dev/null; then
-                break
-              fi
-              sleep 1
-            done
-            TEST_USERNAME="${{ secrets.TEST_USERNAME || 'karthik' }}" \
-            TEST_PASSWORD="${{ secrets.TEST_PASSWORD || 'farmer123' }}" \
-            TEST_ADMIN_USERNAME="${{ secrets.TEST_ADMIN_USERNAME }}" \
-            TEST_ADMIN_PASSWORD="${{ secrets.TEST_ADMIN_PASSWORD }}" \
-            npm --prefix appium-tests test || (tail -n 50 /tmp/appium.log && false)
+          script: bash scripts/ci-run-appium.sh
 
       - name: Ensure Appium Report Generated if Emulator Unavailable
         if: always()

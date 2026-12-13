@@ -80,11 +80,12 @@ export async function runLoadTest({ virtualUsers = 100, durationMs = 60_000 } = 
   const avgMs = Number((sumMs / Math.max(1, totalRequests)).toFixed(2));
   const sorted = [...allLatencies].sort((a, b) => a - b);
   const p95Ms = Number((sorted[Math.floor(sorted.length * 0.95)] || maxMs).toFixed(2));
+  const p99Ms = Number((sorted[Math.floor(sorted.length * 0.99)] || maxMs).toFixed(2));
   const cleanMin = minMs === Infinity ? 0 : Number(minMs.toFixed(2));
   const cleanMax = Number(maxMs.toFixed(2));
   const errorRate = Number(((errorCount / Math.max(1, totalRequests)) * 100).toFixed(2));
 
-  console.log(`📊 Load Result: ${totalRequests} reqs in ${elapsedSec.toFixed(1)}s | RPS: ${rps} req/s | Avg: ${avgMs}ms | Min: ${cleanMin}ms | Max: ${cleanMax}ms | P95: ${p95Ms}ms | Errors: ${errorRate}%`);
+  console.log(`📊 Load Result: ${totalRequests} reqs in ${elapsedSec.toFixed(1)}s | RPS: ${rps} req/s | Avg: ${avgMs}ms | Min: ${cleanMin}ms | Max: ${cleanMax}ms | P95: ${p95Ms}ms | P99: ${p99Ms}ms | Errors: ${errorRate}%`);
 
   return {
     virtualUsers,
@@ -95,6 +96,7 @@ export async function runLoadTest({ virtualUsers = 100, durationMs = 60_000 } = 
     minMs: cleanMin,
     maxMs: cleanMax,
     p95Ms,
+    p99Ms,
     errorCount,
     errorRate,
     intervals: intervals.map((b) => ({

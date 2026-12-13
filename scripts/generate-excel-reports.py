@@ -427,6 +427,7 @@ def build_load_report():
         ("Requests Per Second (RPS)", m.get("rps", "N/A"), status),
         ("Average Response Time (ms)", m.get("avgResponseTimeMs", "N/A"), status),
         ("95th Percentile (ms)", m.get("p95ResponseTimeMs", "N/A"), status),
+        ("99th Percentile (ms)", m.get("p99ResponseTimeMs", "N/A"), status),
         ("Failed Requests", m.get("failedRequests", "N/A"), status),
         ("Error Rate (%)", m.get("errorRatePct", "N/A"), status),
     ]
@@ -462,6 +463,7 @@ def build_load_report():
         ("Median (p50) Response Time", m.get("medianResponseTimeMs", "N/A")),
         ("90th Percentile (p90)", m.get("p90ResponseTimeMs", "N/A")),
         ("95th Percentile (p95)", m.get("p95ResponseTimeMs", "N/A")),
+        ("99th Percentile (p99)", m.get("p99ResponseTimeMs", "N/A")),
         ("Maximum Response Time", m.get("maxResponseTimeMs", "N/A")),
     ]:
         s3.append(list(row))

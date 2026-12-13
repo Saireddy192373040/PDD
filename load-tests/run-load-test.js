@@ -74,11 +74,15 @@ function startLocalDistServer() {
 
 function runK6Async(scriptPath, env) {
   return new Promise((resolve, reject) => {
-    const child = spawn('k6', ['run', scriptPath], {
-      cwd: __dirname,
-      stdio: 'inherit',
-      env,
-    });
+    const child = spawn(
+      'k6',
+      ['run', '--summary-trend-stats=avg,min,med,max,p(90),p(95),p(99)', scriptPath],
+      {
+        cwd: __dirname,
+        stdio: 'inherit',
+        env,
+      }
+    );
     child.on('error', reject);
     child.on('close', (code) => resolve({ status: code ?? 1 }));
   });
@@ -130,6 +134,7 @@ function writeMarkdownReport(payload) {
       `| Median (p50) Response Time | ${m.medianResponseTimeMs} ms |`,
       `| 90th Percentile (p90) | ${m.p90ResponseTimeMs} ms |`,
       `| 95th Percentile (p95) | ${m.p95ResponseTimeMs} ms |`,
+      `| 99th Percentile (p99) | ${m.p99ResponseTimeMs ?? 'N/A'} ms |`,
       `| Failed Requests | ${m.failedRequests} |`,
       `| Error Rate | ${m.errorRatePct}% |`,
       `| Data Received | ${m.dataReceivedBytes} bytes |`,
@@ -272,6 +277,7 @@ async function main() {
           medianResponseTimeMs: Number((dur.med || 0).toFixed(2)),
           p90ResponseTimeMs: Number((dur['p(90)'] || 0).toFixed(2)),
           p95ResponseTimeMs: Number((dur['p(95)'] || 0).toFixed(2)),
+          p99ResponseTimeMs: Number((dur['p(99)'] || 0).toFixed(2)),
           failedRequests: failedCount,
           errorRatePct,
           dataReceivedBytes: Number(dataRecv.count || 0),

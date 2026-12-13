@@ -147,6 +147,7 @@ export async function generateMasterExcelReport({
     ['Min Response Time (Fastest)', `${loadMetrics.minMs} ms`, '< 100 ms', loadMetrics.minMs < 100 ? 'PASS' : 'FAIL'],
     ['Max Response Time (Slowest)', `${loadMetrics.maxMs} ms`, '< 2000 ms', loadMetrics.maxMs < 2000 ? 'PASS' : 'FAIL'],
     ['P95 Response Time', `${loadMetrics.p95Ms} ms`, '< 1000 ms', loadMetrics.p95Ms < 1000 ? 'PASS' : 'FAIL'],
+    ['P99 Response Time', `${loadMetrics.p99Ms ?? loadMetrics.p95Ms} ms`, '< 1500 ms', (loadMetrics.p99Ms ?? loadMetrics.p95Ms) < 1500 ? 'PASS' : 'FAIL'],
     ['Error Rate (%)', `${loadMetrics.errorRate}%`, '0%', loadMetrics.errorRate === 0 ? 'PASS' : 'FAIL'],
   ];
   loadRows.forEach(([metric, val, sla, st]) => {

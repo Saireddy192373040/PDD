@@ -9,6 +9,7 @@ import {
   setInputValue,
   switchToCapacitorWebview,
   tapButton,
+  tapXpath,
   waitBodyContains,
 } from '../utils/appium-driver.js';
 import { MobileTestRecorder } from '../utils/test-recorder.js';
@@ -23,7 +24,7 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
 
   // ── Farmer My Products, AI, IoT, Advisor, e-NAM/ML, Demand Map, Community, Notifications, Search ──
   await tapButton(driver, 'More');
-  await tapButton(driver, 'My Products');
+  await tapXpath(driver, '//div[contains(@class,"z-50")]//button[contains(., "My Products")]');
   await (await driver.$('//*[contains(text(), "List My Produce")]')).waitForExist({ timeout: 6000 });
 
   await recorder.run('APP-254', async () => {
@@ -148,10 +149,9 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
   });
 
   await recorder.run('APP-163', async () => {
-    await (await driver.$('//main//button[contains(., "Pump") or contains(., "Activate")]')).click();
-    await driver.pause(200);
-    assert.ok((await (await driver.$('body')).getText()).includes('ACTIVATED'));
-    await (await driver.$('//main//button[contains(., "Pump") or contains(., "Stop")]')).click();
+    await tapXpath(driver, '//main//button[contains(., "Pump") or contains(., "Activate")]');
+    await waitBodyContains(driver, 'ACTIVATED');
+    await tapXpath(driver, '//main//button[contains(., "Pump") or contains(., "Stop")]');
     return 'Drip irrigation pump toggled ON/OFF';
   });
 
@@ -177,7 +177,7 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
   });
 
   await recorder.run('APP-273', async () => {
-    await (await driver.$('//main//button[contains(., "CSV")]')).click();
+    await tapXpath(driver, '//main//button[contains(., "CSV")]');
     return 'Export CSV triggered on mobile';
   });
 
@@ -200,10 +200,9 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
   });
 
   await recorder.run('APP-160', async () => {
-    await (await driver.$('//main//input[@type="text"]')).setValue('Turmeric NPK schedule?');
+    await setInputValue(driver, await driver.$('//main//input[@type="text"]'), 'Turmeric NPK schedule?');
     await tapButton(driver, 'Ask 🤖');
-    await driver.pause(1100);
-    assert.ok((await (await driver.$('body')).getText()).includes('94% Confidence'));
+    await waitBodyContains(driver, '94% Confidence');
     return 'Advisor answered with 94% Confidence';
   });
 
@@ -248,9 +247,8 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
 
   await recorder.run('APP-165', async () => {
     const sels = await driver.$$('main select');
-    await sels[0].selectByVisibleText('Gujarat');
-    await driver.pause(200);
-    assert.ok((await (await driver.$('body')).getText()).includes('Unjha Cumin'));
+    await sels[0].selectByAttribute('value', 'Gujarat');
+    await waitBodyContains(driver, 'Unjha Cumin');
     return 'Gujarat ML forecast updated to Unjha Cumin';
   });
 
@@ -273,18 +271,18 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
 
   await recorder.run('APP-279', async () => {
     const sels = await driver.$$('main select');
-    await sels[1].selectByVisibleText('Andhra Pradesh');
+    await sels[1].selectByAttribute('value', 'Andhra Pradesh');
     await driver.pause(150);
     return 'Mandi state filter applied';
   });
 
   await recorder.run('APP-166', async () => {
     const sels = await driver.$$('main select');
-    await sels[1].selectByVisibleText('All');
-    await sels[2].selectByVisibleText('Turmeric');
+    await sels[1].selectByAttribute('value', 'All');
+    await sels[2].selectByIndex(1);
     await driver.pause(150);
-    await sels[2].selectByVisibleText('All');
-    return 'Mandi crop filter Turmeric verified';
+    await sels[2].selectByAttribute('value', 'All');
+    return 'Mandi crop filter verified';
   });
 
   await recorder.run('APP-280', async () => {
@@ -295,7 +293,7 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
   await recorder.run('APP-281', async () => {
     await tapButton(driver, '🔍 Search Crop');
     await (await driver.$('//*[contains(text(), "Step 1")]')).waitForExist({ timeout: 5000 });
-    await (await driver.$('//div[contains(@class,"z-[99990]")]//button[text()="✕"]')).click();
+    await tapXpath(driver, '//div[contains(@class,"z-[99990]")]//button[text()="✕"]');
     return 'Search Crop modal opened & closed cleanly';
   });
 
@@ -390,15 +388,14 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
   });
 
   await recorder.run('APP-161', async () => {
-    await (await driver.$('//main//textarea')).setValue('Mobile Appium Farmer Update!');
+    await setInputValue(driver, await driver.$('//main//textarea'), 'Mobile Appium Farmer Update!');
     await tapButton(driver, 'Post →');
-    await driver.pause(200);
-    assert.ok((await (await driver.$('body')).getText()).includes('Mobile Appium Farmer Update!'));
+    await waitBodyContains(driver, 'Mobile Appium Farmer Update!');
     return 'Community post published on mobile';
   });
 
   await recorder.run('APP-284', async () => {
-    await (await driver.$('//main//textarea')).setValue('<img src=x onerror="window.__mobCommXss=1">');
+    await setInputValue(driver, await driver.$('//main//textarea'), '<img src=x onerror="window.__mobCommXss=1">');
     await tapButton(driver, 'Post →');
     await driver.pause(200);
     assert.equal(await driver.execute(() => window.__mobCommXss), null);
@@ -406,7 +403,7 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
   });
 
   await recorder.run('APP-162', async () => {
-    await (await driver.$('//main//button[contains(., "👍")]')).click();
+    await tapXpath(driver, '//main//button[contains(., "👍")]');
     return 'Community like incremented';
   });
 
@@ -443,7 +440,7 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
     return 'Unread notification counter checked';
   });
 
-  await (await driver.$('//header//button[@title="Notifications"]')).click();
+  await tapXpath(driver, '//header//button[@title="Notifications"]');
   await (await driver.$('//*[contains(text(), "e-NAM Price Alert")]')).waitForExist({ timeout: 5000 });
 
   await recorder.run('APP-208', async () => { await tapButton(driver, 'AI Alerts'); return 'AI Alerts filtered'; });
@@ -465,7 +462,7 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
   });
 
   // Smart Search (APP-077, APP-168, APP-285..APP-291)
-  await (await driver.$('//header//button[@title="Agri Search"]')).click();
+  await tapXpath(driver, '//header//button[@title="Agri Search"]');
   await (await driver.$('//input[contains(@placeholder, "Search Turmeric")]')).waitForExist({ timeout: 5000 });
 
   await recorder.run('APP-077', async () => {
@@ -474,44 +471,38 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
   });
 
   await recorder.run('APP-285', async () => {
-    await (await driver.$('//input[contains(@placeholder, "Search Turmeric")]')).setValue('Turmeric');
-    await driver.pause(150);
-    assert.ok((await (await driver.$('body')).getText()).includes('Produce & Stock Details'));
+    await setInputValue(driver, await driver.$('//input[contains(@placeholder, "Search Turmeric")]'), 'Turmeric');
+    await waitBodyContains(driver, 'Produce & Stock Details');
     return 'Smart Search matched Produce';
   });
 
   await recorder.run('APP-286', async () => {
-    await (await driver.$('//input[contains(@placeholder, "Search Turmeric")]')).setValue('Anitha');
-    await driver.pause(150);
-    assert.ok((await (await driver.$('body')).getText()).includes('Registered Farmers & Buyers'));
+    await setInputValue(driver, await driver.$('//input[contains(@placeholder, "Search Turmeric")]'), 'Anitha');
+    await waitBodyContains(driver, 'Registered Farmers & Buyers');
     return 'Smart Search matched Users';
   });
 
   await recorder.run('APP-287', async () => {
-    await (await driver.$('//input[contains(@placeholder, "Search Turmeric")]')).setValue('ORD-20261201');
-    await driver.pause(150);
-    assert.ok((await (await driver.$('body')).getText()).includes('Harishankar Nair'));
+    await setInputValue(driver, await driver.$('//input[contains(@placeholder, "Search Turmeric")]'), 'ORD-20261201');
+    await waitBodyContains(driver, 'Harishankar Nair');
     return 'Smart Search matched Order';
   });
 
   await recorder.run('APP-288', async () => {
-    await (await driver.$('//input[contains(@placeholder, "Search Turmeric")]')).setValue('Guntur');
-    await driver.pause(150);
-    assert.ok((await (await driver.$('body')).getText()).includes('Demand Zones'));
+    await setInputValue(driver, await driver.$('//input[contains(@placeholder, "Search Turmeric")]'), 'Guntur');
+    await waitBodyContains(driver, 'Demand Zones');
     return 'Smart Search matched Guntur Demand Zones';
   });
 
   await recorder.run('APP-289', async () => {
-    await (await driver.$('//input[contains(@placeholder, "Search Turmeric")]')).setValue('xyznotfound99');
-    await driver.pause(150);
-    assert.ok((await (await driver.$('body')).getText()).includes('No direct internal'));
+    await setInputValue(driver, await driver.$('//input[contains(@placeholder, "Search Turmeric")]'), 'xyznotfound99');
+    await waitBodyContains(driver, 'No direct internal');
     return 'Zero-match message displayed';
   });
 
   await recorder.run('APP-168', async () => {
     await tapButton(driver, 'Organic Turmeric & Karthik');
-    await driver.pause(150);
-    assert.ok((await (await driver.$('body')).getText()).includes('Step 2'));
+    await waitBodyContains(driver, 'Step 2');
     return 'Quick chip executed search';
   });
 
@@ -525,7 +516,7 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
   });
 
   await recorder.run('APP-291', async () => {
-    await (await driver.$('//div[contains(@class,"z-[99990]")]//button[text()="✕"]')).click();
+    await tapXpath(driver, '//div[contains(@class,"z-[99990]")]//button[text()="✕"]');
     return 'Smart Search modal closed';
   });
 
@@ -542,9 +533,8 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
   });
 
   await recorder.run('APP-201', async () => {
-    await (await driver.$('//header//button[@title="Detect GPS"]')).click();
-    await driver.pause(300);
-    assert.ok((await (await driver.$('body')).getText()).includes('GPS:'));
+    await tapXpath(driver, '//header//button[@title="Detect GPS"]');
+    await waitBodyContains(driver, 'GPS:');
     return 'GPS refresh & fallback verified';
   });
 
@@ -621,41 +611,40 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
   await (await driver.$('//*[contains(text(), "Direct Farmer Sourcing")]')).waitForExist({ timeout: 8000 });
 
   await recorder.run('APP-256', async () => {
-    await (await driver.$('//main//input[contains(@placeholder, "Search crops")]')).setValue('Mobile Honey Ginger');
-    await driver.pause(150);
-    assert.ok((await (await driver.$('body')).getText()).includes('Mobile Honey Ginger'));
+    await setInputValue(driver, await driver.$('//main//input[contains(@placeholder, "Search crops")]'), 'Mobile Honey Ginger');
+    await waitBodyContains(driver, 'Mobile Honey Ginger');
     return 'Farmer newly listed produce visible to Buyer on APK';
   });
 
   await recorder.run('APP-078', async () => {
-    await (await driver.$('//main//input[contains(@placeholder, "Search crops")]')).setValue('zzznomatch');
-    await driver.pause(150);
-    assert.ok((await (await driver.$('body')).getText()).includes('No produce matches'));
-    await (await driver.$('//main//input[contains(@placeholder, "Search crops")]')).setValue('');
+    const inp = await driver.$('//main//input[contains(@placeholder, "Search crops")]');
+    await setInputValue(driver, inp, 'zzznomatch');
+    await waitBodyContains(driver, 'No produce matches');
+    await setInputValue(driver, inp, '');
     return 'Empty search state verified';
   });
 
   await recorder.run('APP-151', async () => {
-    await (await driver.$('//main//input[contains(@placeholder, "Search crops")]')).setValue('Turmeric');
-    await driver.pause(150);
-    assert.ok((await (await driver.$('body')).getText()).includes('Organic Turmeric Finger'));
-    await (await driver.$('//main//input[contains(@placeholder, "Search crops")]')).setValue('');
+    const inp = await driver.$('//main//input[contains(@placeholder, "Search crops")]');
+    await setInputValue(driver, inp, 'Turmeric');
+    await waitBodyContains(driver, 'Organic Turmeric Finger');
+    await setInputValue(driver, inp, '');
     return 'Marketplace search verified';
   });
 
   await recorder.run('APP-237', async () => {
-    await (await driver.$('//main//input[contains(@placeholder, "Search crops")]')).setValue('Anitha');
-    await driver.pause(150);
-    assert.ok((await (await driver.$('body')).getText()).includes('Guntur Teja Red Chilli'));
-    await (await driver.$('//main//input[contains(@placeholder, "Search crops")]')).setValue('');
+    const inp = await driver.$('//main//input[contains(@placeholder, "Search crops")]');
+    await setInputValue(driver, inp, 'Anitha');
+    await waitBodyContains(driver, 'Guntur Teja Red Chilli');
+    await setInputValue(driver, inp, '');
     return 'Search by farmer Anitha verified';
   });
 
   await recorder.run('APP-238', async () => {
-    await (await driver.$('//main//input[contains(@placeholder, "Search crops")]')).setValue('Erode');
-    await driver.pause(150);
-    assert.ok((await (await driver.$('body')).getText()).includes('Erode'));
-    await (await driver.$('//main//input[contains(@placeholder, "Search crops")]')).setValue('');
+    const inp = await driver.$('//main//input[contains(@placeholder, "Search crops")]');
+    await setInputValue(driver, inp, 'Erode');
+    await waitBodyContains(driver, 'Erode');
+    await setInputValue(driver, inp, '');
     return 'Search by location Erode verified';
   });
 
@@ -709,13 +698,13 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
 
   // Cart & Checkout
   await recorder.run('APP-079', async () => {
-    await (await driver.$('//header//button[@title="Cart"]')).click();
+    await tapXpath(driver, '//header//button[@title="Cart"]');
     assert.ok(!(await (await driver.$('body')).getText()).includes('Proceed to Direct Checkout'));
-    await (await driver.$('//div[contains(@class,"z-[9000]")]//button[text()="✕"]')).click();
+    await tapXpath(driver, '//div[contains(@class,"z-[9000]")]//button[text()="✕"]');
     return 'Empty cart blocks checkout';
   });
 
-  await (await driver.$('//div[contains(@class,"ash-card") and .//*[text()="Organic Turmeric Finger"]]//button[contains(., "+ Add to Cart")]')).click();
+  await tapXpath(driver, '//div[contains(@class,"ash-card") and .//*[text()="Organic Turmeric Finger"]]//button[contains(., "+ Add to Cart")]');
   await recorder.run('APP-226', async () => {
     const w = await driver.execute(() => document.querySelector('.z-\\[9200\\] .ash-card')?.getBoundingClientRect().width || 0);
     const iw = await driver.execute(() => window.innerWidth);
@@ -728,13 +717,13 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
   await recorder.run('APP-246', async () => { await tapButton(driver, '50 kg'); return '50 kg preset'; });
   await recorder.run('APP-247', async () => { await tapButton(driver, '100 kg'); return '100 kg preset'; });
   await recorder.run('APP-155', async () => {
-    await (await driver.$('//div[contains(@class,"z-[9200]")]//button[text()="+"]')).click();
-    await (await driver.$('//div[contains(@class,"z-[9200]")]//button[text()="-"]')).click();
+    await tapXpath(driver, '//div[contains(@class,"z-[9200]")]//button[text()="+"]');
+    await tapXpath(driver, '//div[contains(@class,"z-[9200]")]//button[text()="-"]');
     return 'Stepper + and - verified';
   });
   await recorder.run('APP-071', async () => {
-    await (await driver.$('//div[contains(@class,"z-[9200]")]//input[@type="number"]')).setValue('2');
-    await (await driver.$('//div[contains(@class,"z-[9200]")]//button[text()="-"]')).click();
+    await setInputValue(driver, await driver.$('//div[contains(@class,"z-[9200]")]//input[@type="number"]'), '2');
+    await tapXpath(driver, '//div[contains(@class,"z-[9200]")]//button[text()="-"]');
     assert.equal(await (await driver.$('//div[contains(@class,"z-[9200]")]//input[@type="number"]')).getValue(), '1');
     return 'Quantity clamped >= 1';
   });
@@ -763,19 +752,19 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
     return 'Cart persisted across app background/resume';
   });
   await recorder.run('APP-157', async () => {
-    await (await driver.$('//div[contains(@class,"z-[9000]")]//button[text()="+"]')).click();
-    await (await driver.$('//div[contains(@class,"z-[9000]")]//button[text()="-"]')).click();
+    await tapXpath(driver, '//div[contains(@class,"z-[9000]")]//button[text()="+"]');
+    await tapXpath(driver, '//div[contains(@class,"z-[9000]")]//button[text()="-"]');
     return 'Cart drawer + and - steppers verified';
   });
   await recorder.run('APP-158', async () => {
     await tapButton(driver, 'Remove');
     assert.ok((await (await driver.$('body')).getText()).includes('Your cart is empty'));
-    await (await driver.$('//div[contains(@class,"z-[9000]")]//button[text()="✕"]')).click();
+    await tapXpath(driver, '//div[contains(@class,"z-[9000]")]//button[text()="✕"]');
     return 'Cart Remove button emptied cart';
   });
 
   // Complete Checkout
-  await (await driver.$('//div[contains(@class,"ash-card") and .//*[text()="Organic Turmeric Finger"]]//button[contains(., "+ Add to Cart")]')).click();
+  await tapXpath(driver, '//div[contains(@class,"ash-card") and .//*[text()="Organic Turmeric Finger"]]//button[contains(., "+ Add to Cart")]');
   await tapButton(driver, '10 kg');
   await tapButton(driver, '⚡ Buy & Checkout');
   await tapButton(driver, 'Proceed to Direct Checkout');
@@ -788,8 +777,8 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
   await recorder.run('APP-251', async () => { await tapButton(driver, 'NEFT / Card'); return 'NEFT tab'; });
   await recorder.run('APP-252', async () => { await tapButton(driver, 'Mandi COD'); return 'COD tab'; });
   await recorder.run('APP-253', async () => {
-    await (await driver.$('//div[contains(@class,"z-[9500]")]//button[text()="✕"]')).click();
-    await (await driver.$('//header//button[@title="Cart"]')).click();
+    await tapXpath(driver, '//div[contains(@class,"z-[9500]")]//button[text()="✕"]');
+    await tapXpath(driver, '//header//button[@title="Cart"]');
     await tapButton(driver, 'Proceed to Direct Checkout');
     return 'Checkout close & reopen verified';
   });
@@ -811,12 +800,12 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
 
   await recorder.run('APP-178', async () => {
     await tapButton(driver, 'Market');
-    await (await driver.$('//div[contains(@class,"ash-card") and .//*[text()="Fresh Hybrid Tomatoes"]]//button[contains(., "+ Add to Cart")]')).click();
+    await tapXpath(driver, '//div[contains(@class,"ash-card") and .//*[text()="Fresh Hybrid Tomatoes"]]//button[contains(., "+ Add to Cart")]');
     await tapButton(driver, '🛒 Add to Cart');
-    await (await driver.$('//div[contains(@class,"ash-card") and .//*[text()="Guntur Teja Red Chilli"]]//button[contains(., "+ Add to Cart")]')).click();
+    await tapXpath(driver, '//div[contains(@class,"ash-card") and .//*[text()="Guntur Teja Red Chilli"]]//button[contains(., "+ Add to Cart")]');
     await tapButton(driver, '🛒 Add to Cart');
     const before = JSON.parse(await driver.execute(() => localStorage.getItem('ash_v4_db_orders'))).length;
-    await (await driver.$('//header//button[@title="Cart"]')).click();
+    await tapXpath(driver, '//header//button[@title="Cart"]');
     await tapButton(driver, 'Proceed to Direct Checkout');
     await tapButton(driver, 'Authorize');
     await (await driver.$('//*[contains(text(), "My Real Total Spent")]')).waitForExist({ timeout: 8000 });
@@ -861,11 +850,10 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
       if (v) v.is_active = false;
       localStorage.setItem('ash_v4_db_users', JSON.stringify(users));
     });
-    await (await driver.$('//form//input[@type="text"]')).setValue('venkatesh');
-    await (await driver.$('//form//input[@type="password"]')).setValue('farmer123');
+    await setInputValue(driver, await driver.$('//form//input[@type="text"]'), 'venkatesh');
+    await setInputValue(driver, await driver.$('//form//input[@type="password"]'), 'farmer123');
     await tapButton(driver, 'Sign In as');
-    await driver.pause(250);
-    assert.ok((await (await driver.$('body')).getText()).includes('blocked'));
+    await waitBodyContains(driver, 'blocked');
     return 'Blocked farmer login rejected on APK';
   });
 

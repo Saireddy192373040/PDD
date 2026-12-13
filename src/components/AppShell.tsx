@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { LANGUAGE_OPTIONS } from '../data/i18n';
 import { NAV_CONFIG } from '../data/seeds';
@@ -39,6 +39,11 @@ export const AppShell: React.FC<AppShellProps> = ({ pageTitle, pageSubtitle, chi
   const [mobileOpen, setMobileOpen] = useState(false);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
+
+  useEffect(() => {
+    setMoreSheetOpen(false);
+    setMobileOpen(false);
+  }, [currentPage]);
 
   if (!currentUser) return null;
 

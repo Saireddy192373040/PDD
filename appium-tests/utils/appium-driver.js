@@ -100,6 +100,16 @@ export async function tapButton(driver, text) {
   }, btn);
 }
 
+export async function tapXpath(driver, xpath) {
+  const el = await driver.$(xpath);
+  await el.waitForExist({ timeout: 8000 });
+  await driver.execute((node) => {
+    node.scrollIntoView({ block: 'center' });
+    node.click();
+  }, el);
+  return el;
+}
+
 export async function setInputValue(driver, el, value) {
   await el.waitForExist({ timeout: 8000 });
   await driver.execute(

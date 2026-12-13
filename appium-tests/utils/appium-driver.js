@@ -94,19 +94,18 @@ export async function switchToCapacitorWebview(driver) {
 export async function tapButton(driver, text) {
   const btn = await driver.$(`//button[contains(., "${text}")]`);
   await btn.waitForExist({ timeout: 8000 });
-  await driver.execute((el) => el.scrollIntoView({ block: 'center' }), btn).catch(() => {});
-  try {
-    await btn.click();
-  } catch {
-    await driver.execute((el) => el.click(), btn);
-  }
+  await driver.execute((el) => {
+    el.scrollIntoView({ block: 'center' });
+    el.click();
+  }, btn);
 }
 
 export async function setInputValue(driver, el, value) {
   await el.waitForExist({ timeout: 8000 });
   await driver.execute(
     (input, val) => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      const proto = input.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      const setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
       setter.call(input, val);
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));

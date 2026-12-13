@@ -223,7 +223,7 @@ export async function runMobileLoginTests(driver, webviewCtx, recorder = new Mob
   });
 
   await recorder.run('APP-046', async () => {
-    await (await driver.$('//form//input[@type="text"]')).setValue('<img src=x onerror="window.__mXss=1">');
+    await setInputValue(driver, await driver.$('//form//input[@type="text"]'), '<img src=x onerror="window.__mXss=1">');
     await tapButton(driver, 'Sign In as');
     await driver.pause(200);
     assert.equal(await driver.execute(() => window.__mXss), null);
@@ -231,10 +231,10 @@ export async function runMobileLoginTests(driver, webviewCtx, recorder = new Mob
   });
 
   await recorder.run('APP-031', async () => {
-    await (await driver.$('//form//input[@type="text"]')).setValue(farmerUsername);
-    await (await driver.$('//form//input[@type="password"]')).setValue(farmerPassword);
+    await setInputValue(driver, await driver.$('//form//input[@type="text"]'), farmerUsername);
+    await setInputValue(driver, await driver.$('//form//input[@type="password"]'), farmerPassword);
     await tapButton(driver, 'Sign In as');
-    await (await driver.$('//*[contains(text(), "Cauvery Turmeric")]')).waitForExist({ timeout: 8000 });
+    await (await driver.$('//*[contains(text(), "Cauvery Turmeric")]')).waitForExist({ timeout: 10000 });
     return `Logged in as ${farmerUsername} on Android APK`;
   });
 

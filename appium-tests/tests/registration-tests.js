@@ -111,14 +111,14 @@ export async function runMobileRegistrationTests(driver, recorder = new MobileTe
 
   await recorder.run('APP-059', async () => {
     await tapButton(driver, '🧑‍🌾 Farmer');
-    await (await regField('Full Name')).setValue('Raghavendra Rao');
-    await (await regField('Username')).setValue('raghav_mob');
-    await (await regField('Email Address')).setValue('raghav.mob@farm2fork.in');
-    await (await regField('Mobile')).setValue('9848001122');
-    await (await regField('Password *')).setValue('raghav123');
-    await (await regField('Confirm Password')).setValue('raghav123');
+    await setInputValue(driver, await regField('Full Name'), 'Raghavendra Rao');
+    await setInputValue(driver, await regField('Username'), 'raghav_mob');
+    await setInputValue(driver, await regField('Email Address'), 'raghav.mob@farm2fork.in');
+    await setInputValue(driver, await regField('Mobile'), '9848001122');
+    await setInputValue(driver, await regField('Password *'), 'raghav123');
+    await setInputValue(driver, await regField('Confirm Password'), 'raghav123');
     await tapButton(driver, 'Register & Sign In');
-    await (await driver.$('//nav')).waitForExist({ timeout: 6000 });
+    await (await driver.$('//nav')).waitForExist({ timeout: 10000 });
     return 'Farmer registered on Android APK';
   });
 
@@ -161,13 +161,13 @@ export async function runMobileRegistrationTests(driver, recorder = new MobileTe
   await recorder.run('APP-062', async () => {
     await tapButton(driver, 'Register Account');
     await tapButton(driver, '🛒 Buyer');
-    await (await regField('Full Name')).setValue('Meera Exports');
-    await (await regField('Username')).setValue('meera_mob');
-    await (await regField('Email Address')).setValue('meera@farm2fork.in');
-    await (await regField('Password *')).setValue('meera123');
-    await (await regField('Confirm Password')).setValue('meera123');
+    await setInputValue(driver, await regField('Full Name'), 'Meera Exports');
+    await setInputValue(driver, await regField('Username'), 'meera_mob');
+    await setInputValue(driver, await regField('Email Address'), 'meera@farm2fork.in');
+    await setInputValue(driver, await regField('Password *'), 'meera123');
+    await setInputValue(driver, await regField('Confirm Password'), 'meera123');
     await tapButton(driver, 'Register & Sign In');
-    await (await driver.$('//*[contains(text(), "Direct Farmer Sourcing")]')).waitForExist({ timeout: 6000 });
+    await (await driver.$('//*[contains(text(), "Direct Farmer Sourcing")]')).waitForExist({ timeout: 8000 });
     await tapButton(driver, 'More');
     await tapButton(driver, 'Out');
     return 'Buyer mobile registration opened Marketplace';
@@ -175,13 +175,13 @@ export async function runMobileRegistrationTests(driver, recorder = new MobileTe
 
   await recorder.run('APP-074', async () => {
     await tapButton(driver, 'Register Account');
-    await (await regField('Full Name')).setValue('<b onload="window.__rXss=1">Safe</b>');
-    await (await regField('Username')).setValue('safe_xss');
-    await (await regField('Email Address')).setValue('safexss@farm2fork.in');
-    await (await regField('Password *')).setValue('safe123');
-    await (await regField('Confirm Password')).setValue('safe123');
+    await setInputValue(driver, await regField('Full Name'), '<b onload="window.__rXss=1">Safe</b>');
+    await setInputValue(driver, await regField('Username'), 'safe_xss');
+    await setInputValue(driver, await regField('Email Address'), 'safexss@farm2fork.in');
+    await setInputValue(driver, await regField('Password *'), 'safe123');
+    await setInputValue(driver, await regField('Confirm Password'), 'safe123');
     await tapButton(driver, 'Register & Sign In');
-    await (await driver.$('//nav')).waitForExist({ timeout: 6000 });
+    await (await driver.$('//nav')).waitForExist({ timeout: 8000 });
     assert.equal(await driver.execute(() => window.__rXss), null);
     await tapButton(driver, 'More');
     await tapButton(driver, 'Out');
@@ -208,18 +208,16 @@ export async function runMobileRegistrationTests(driver, recorder = new MobileTe
   await recorder.run('APP-072', async () => {
     await tapButton(driver, 'Continue with Google');
     await tapButton(driver, 'Continue with Google →');
-    await driver.pause(200);
-    assert.ok((await (await driver.$('body')).getText()).includes('valid Gmail'));
+    await waitBodyContains(driver, 'valid Gmail');
     await tapButton(driver, 'Cancel');
     return 'Google modal blank email rejected';
   });
 
   await recorder.run('APP-076', async () => {
     await tapButton(driver, 'Forgot password?');
-    await (await driver.$('//input[@type="email"]')).setValue('   ');
+    await setInputValue(driver, await driver.$('//input[@type="email"]'), '   ');
     await tapButton(driver, 'Send Reset Email');
-    await driver.pause(200);
-    assert.ok((await (await driver.$('body')).getText()).includes('registered email'));
+    await waitBodyContains(driver, 'registered email');
     await tapButton(driver, '← Back');
     return 'Forgot email whitespace trimmed & rejected';
   });

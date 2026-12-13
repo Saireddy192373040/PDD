@@ -6,8 +6,10 @@ import { ROOT_DIR, appiumConfig } from '../appium.config.js';
 import {
   checkMobileEnvironment,
   createAppiumSession,
+  setInputValue,
   switchToCapacitorWebview,
   tapButton,
+  waitBodyContains,
 } from '../utils/appium-driver.js';
 import { MobileTestRecorder } from '../utils/test-recorder.js';
 
@@ -26,10 +28,9 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
 
   await recorder.run('APP-254', async () => {
     const s = await driver.$('//main//input[contains(@placeholder, "Search crops")]');
-    await s.setValue('Turmeric');
-    await driver.pause(150);
-    assert.ok((await (await driver.$('body')).getText()).includes('Organic Turmeric Finger'));
-    await s.setValue('');
+    await setInputValue(driver, s, 'Turmeric');
+    await waitBodyContains(driver, 'Organic Turmeric Finger');
+    await setInputValue(driver, s, '');
     return 'My Products mobile search verified';
   });
 
@@ -55,10 +56,9 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
   });
 
   await recorder.run('APP-154', async () => {
-    await (await driver.$('//input[contains(@placeholder, "Produce Title")]')).setValue('Mobile Honey Ginger');
+    await setInputValue(driver, await driver.$('//input[contains(@placeholder, "Produce Title")]'), 'Mobile Honey Ginger');
     await tapButton(driver, 'Publish Produce Listing');
-    await driver.pause(250);
-    assert.ok((await (await driver.$('body')).getText()).includes('Mobile Honey Ginger'));
+    await waitBodyContains(driver, 'Mobile Honey Ginger');
     return 'New produce listed via mobile form';
   });
 

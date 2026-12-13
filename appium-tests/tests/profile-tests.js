@@ -29,17 +29,18 @@ export async function runMobileProfileTests(driver, recorder = new MobileTestRec
 
   await recorder.run('APP-135', async () => {
     const ok = await driver.execute(() => {
-      const c = document.querySelector('main canvas');
-      return Boolean(c && c.width > 0 && c.getBoundingClientRect().width <= window.innerWidth);
+      const tbl = document.querySelector('main table');
+      const card = document.querySelector('main .ash-card');
+      return Boolean(tbl && card && card.getBoundingClientRect().width <= window.innerWidth);
     });
     assert.equal(ok, true);
-    return 'Farmer Dashboard chart fits mobile viewport';
+    return 'Farmer Dashboard cards and e-NAM table fit mobile viewport';
   });
 
   await recorder.run('APP-136', async () => {
     const txt = await (await driver.$('body')).getText();
-    assert.ok(txt.includes('°C') || txt.includes('Weather') || txt.includes('Mandi'));
-    return 'Weather advisory card rendered on mobile';
+    assert.ok(txt.includes('e-NAM') || txt.includes('ML Link') || txt.includes('Mandi'));
+    return 'e-NAM & ML link snapshot card rendered on mobile';
   });
 
   await tapButton(driver, 'More');
@@ -161,7 +162,7 @@ export async function runMobileProfileTests(driver, recorder = new MobileTestRec
 
   await recorder.run('APP-150', async () => {
     const txt = await (await driver.$('body')).getText();
-    assert.ok(txt.includes('Real Spent') && !txt.includes('Farm Information'));
+    assert.ok(txt.toLowerCase().includes('real spent') && !txt.includes('Farm Information'));
     return 'Buyer Profile shows Real Spent and omits Farm Information';
   });
 

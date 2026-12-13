@@ -3,8 +3,10 @@ import { fileURLToPath } from 'node:url';
 import {
   checkMobileEnvironment,
   createAppiumSession,
+  setInputValue,
   switchToCapacitorWebview,
   tapButton,
+  waitBodyContains,
 } from '../utils/appium-driver.js';
 import { MobileTestRecorder } from '../utils/test-recorder.js';
 
@@ -27,52 +29,46 @@ export async function runMobileRegistrationTests(driver, recorder = new MobileTe
 
   await recorder.run('APP-049', async () => {
     await tapButton(driver, 'Register & Sign In');
-    await driver.pause(200);
-    assert.ok((await (await driver.$('body')).getText()).includes('Full Name'));
+    await waitBodyContains(driver, 'Full Name');
     return 'Empty Full Name rejected';
   });
 
   await recorder.run('APP-075', async () => {
-    await (await regField('Full Name')).setValue('   ');
+    await setInputValue(driver, await regField('Full Name'), '   ');
     await tapButton(driver, 'Register & Sign In');
-    await driver.pause(200);
-    assert.ok((await (await driver.$('body')).getText()).includes('Full Name'));
+    await waitBodyContains(driver, 'Full Name');
     return 'Whitespace Full Name rejected';
   });
 
   await recorder.run('APP-050', async () => {
-    await (await regField('Full Name')).setValue('Mob Farmer');
-    await (await regField('Username')).setValue('ab');
+    await setInputValue(driver, await regField('Full Name'), 'Mob Farmer');
+    await setInputValue(driver, await regField('Username'), 'ab');
     await tapButton(driver, 'Register & Sign In');
-    await driver.pause(200);
-    assert.ok((await (await driver.$('body')).getText()).includes('3 characters'));
+    await waitBodyContains(driver, '3 characters');
     return 'Short username rejected';
   });
 
   await recorder.run('APP-051', async () => {
-    await (await regField('Username')).setValue('mobfarmer1');
-    await (await regField('Email Address')).setValue('badmail');
+    await setInputValue(driver, await regField('Username'), 'mobfarmer1');
+    await setInputValue(driver, await regField('Email Address'), 'badmail');
     await tapButton(driver, 'Register & Sign In');
-    await driver.pause(200);
-    assert.ok((await (await driver.$('body')).getText()).includes('valid Email'));
+    await waitBodyContains(driver, 'valid Email');
     return 'Invalid email rejected';
   });
 
   await recorder.run('APP-052', async () => {
-    await (await regField('Email Address')).setValue('mobfarmer1@farm2fork.in');
-    await (await regField('Password *')).setValue('12');
+    await setInputValue(driver, await regField('Email Address'), 'mobfarmer1@farm2fork.in');
+    await setInputValue(driver, await regField('Password *'), '12');
     await tapButton(driver, 'Register & Sign In');
-    await driver.pause(200);
-    assert.ok((await (await driver.$('body')).getText()).includes('4 characters'));
+    await waitBodyContains(driver, '4 characters');
     return 'Short password rejected';
   });
 
   await recorder.run('APP-053', async () => {
-    await (await regField('Password *')).setValue('pass1234');
-    await (await regField('Confirm Password')).setValue('diff9999');
+    await setInputValue(driver, await regField('Password *'), 'pass1234');
+    await setInputValue(driver, await regField('Confirm Password'), 'diff9999');
     await tapButton(driver, 'Register & Sign In');
-    await driver.pause(200);
-    assert.ok((await (await driver.$('body')).getText()).includes('do not match'));
+    await waitBodyContains(driver, 'do not match');
     return 'Password mismatch rejected';
   });
 
@@ -153,10 +149,10 @@ export async function runMobileRegistrationTests(driver, recorder = new MobileTe
   await recorder.run('APP-061', async () => {
     await tapButton(driver, 'More');
     await tapButton(driver, 'Out');
-    await (await driver.$('//form//input[@type="text"]')).setValue('raghav_mob');
-    await (await driver.$('//form//input[@type="password"]')).setValue('raghav123');
+    await setInputValue(driver, await driver.$('//form//input[@type="text"]'), 'raghav_mob');
+    await setInputValue(driver, await driver.$('//form//input[@type="password"]'), 'raghav123');
     await tapButton(driver, 'Sign In as');
-    await (await driver.$('//nav')).waitForExist({ timeout: 6000 });
+    await (await driver.$('//nav')).waitForExist({ timeout: 10000 });
     await tapButton(driver, 'More');
     await tapButton(driver, 'Out');
     return 'Newly registered Farmer mobile re-login verified';

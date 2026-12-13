@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { LANGUAGE_OPTIONS } from '../data/i18n';
+import { SEED_USERS } from '../data/seeds';
 import { db } from '../lib/db';
 import { genId, getUserInitials } from '../lib/format';
 import { hashPasswordSync, verifyPasswordSync } from '../lib/security';
@@ -42,9 +43,8 @@ export const AuthScreen: React.FC = () => {
   const [googleEmail, setGoogleEmail] = useState('');
   const [googleName, setGoogleName] = useState('');
 
-  const allUsersSnapshot = db.getAll('users');
-  const demoFarmers = allUsersSnapshot.filter((u) => u.role === 'farmer').slice(0, 3);
-  const demoBuyers = allUsersSnapshot.filter((u) => u.role === 'buyer').slice(0, 3);
+  const demoFarmers = SEED_USERS.filter((u) => u.role === 'farmer').slice(0, 3);
+  const demoBuyers = SEED_USERS.filter((u) => u.role === 'buyer').slice(0, 3);
 
   const selectCategoryTab = (role: UserRole) => {
     setSelectedCategory(role);
@@ -390,7 +390,7 @@ export const AuthScreen: React.FC = () => {
         </div>
 
         {mode === 'login' && (
-          <form onSubmit={handleLogin}>
+          <form onSubmit={handleLogin} noValidate>
             <h2 className="text-center text-xl font-black text-[var(--text-primary)]">
               {t('authWelcomeBack', 'Welcome to Farm2Fork')}
             </h2>
@@ -543,7 +543,7 @@ export const AuthScreen: React.FC = () => {
         )}
 
         {mode === 'register' && (
-          <form onSubmit={handleRegister}>
+          <form onSubmit={handleRegister} noValidate>
             <h2 className="text-center text-lg font-black text-[var(--text-primary)]">Create Account</h2>
             <p className="mb-4 text-center text-xs text-[var(--text-muted)]">
               Register as a Farmer or Buyer (Admin is fixed to Sai Reddy)

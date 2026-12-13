@@ -5,8 +5,10 @@ import { appiumConfig } from '../appium.config.js';
 import {
   checkMobileEnvironment,
   createAppiumSession,
+  setInputValue,
   switchToCapacitorWebview,
   tapButton,
+  waitBodyContains,
 } from '../utils/appium-driver.js';
 import { MobileTestRecorder } from '../utils/test-recorder.js';
 
@@ -151,28 +153,25 @@ export async function runMobileLoginTests(driver, webviewCtx, recorder = new Mob
 
   await recorder.run('APP-021', async () => {
     await tapButton(driver, '1. Farmer');
-    await (await driver.$('//form//input[@type="text"]')).setValue('');
-    await (await driver.$('//form//input[@type="password"]')).setValue('');
+    await setInputValue(driver, await driver.$('//form//input[@type="text"]'), '');
+    await setInputValue(driver, await driver.$('//form//input[@type="password"]'), '');
     await tapButton(driver, 'Sign In as');
-    await driver.pause(250);
-    assert.ok((await (await driver.$('body')).getText()).includes('username/email and password'));
+    await waitBodyContains(driver, 'username/email and password');
     return 'Empty mobile login rejected';
   });
 
   await recorder.run('APP-022', async () => {
-    await (await driver.$('//form//input[@type="text"]')).setValue(farmerUsername);
+    await setInputValue(driver, await driver.$('//form//input[@type="text"]'), farmerUsername);
     await tapButton(driver, 'Sign In as');
-    await driver.pause(200);
-    assert.ok((await (await driver.$('body')).getText()).includes('username/email and password'));
+    await waitBodyContains(driver, 'username/email and password');
     return 'Empty password rejected';
   });
 
   await recorder.run('APP-023', async () => {
-    await (await driver.$('//form//input[@type="text"]')).setValue('');
-    await (await driver.$('//form//input[@type="password"]')).setValue('abc123');
+    await setInputValue(driver, await driver.$('//form//input[@type="text"]'), '');
+    await setInputValue(driver, await driver.$('//form//input[@type="password"]'), 'abc123');
     await tapButton(driver, 'Sign In as');
-    await driver.pause(200);
-    assert.ok((await (await driver.$('body')).getText()).includes('username/email and password'));
+    await waitBodyContains(driver, 'username/email and password');
     return 'Empty username rejected';
   });
 

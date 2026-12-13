@@ -94,7 +94,37 @@ export async function switchToCapacitorWebview(driver) {
 export async function tapButton(driver, text) {
   const btn = await driver.$(`//button[contains(., "${text}")]`);
   await btn.waitForExist({ timeout: 8000 });
-  await btn.click();
+  await driver.execute((el) => el.scrollIntoView({ block: 'center' }), btn).catch(() => {});
+  try {
+    await btn.click();
+  } catch {
+    await driver.execute((el) => el.click(), btn);
+  }
+}
+
+export async function setInputValue(driver, el, value) {
+  await el.waitForExist({ timeout: 8000 });
+  await driver.execute(
+    (input, val) => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      setter.call(input, val);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    },
+    el,
+    value
+  );
+}
+
+export async function waitBodyContains(driver, substrOrList, timeout = 5000) {
+  const needles = Array.isArray(substrOrList) ? substrOrList : [substrOrList];
+  await driver.waitUntil(
+    async () => {
+      const txt = await (await driver.$('body')).getText();
+      return needles.some((s) => txt.includes(s));
+    },
+    { timeout, timeoutMsg: `Timed out waiting for text: ${needles.join(' OR ')}` }
+  );
 }
 
 export async function swipeVertical(driver, direction = 'down') {

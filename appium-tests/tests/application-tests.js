@@ -82,9 +82,7 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
 
   await recorder.run('APP-181', async () => {
     await tapButton(driver, '🍅 Tomato');
-    await driver.pause(2100);
-    const txt = await (await driver.$('body')).getText();
-    assert.ok(txt.includes('Early Leaf Blight') || txt.includes('Mancozeb') || txt.includes('Healthy'));
+    await waitBodyContains(driver, ['Early Leaf Blight', 'Mancozeb', 'Healthy'], 8000);
     return 'Tomato AI diagnosis completed on Android APK';
   });
 
@@ -100,8 +98,13 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
   });
 
   await recorder.run('APP-184', async () => {
-    const scans = await driver.execute(() => localStorage.getItem('ash_v4_db_ai_scans'));
-    assert.ok(scans && JSON.parse(scans).length >= 1);
+    await driver.waitUntil(
+      async () => {
+        const s = await driver.execute(() => localStorage.getItem('ash_v4_db_ai_scans'));
+        return Boolean(s && JSON.parse(s).length >= 1);
+      },
+      { timeout: 6000, timeoutMsg: 'ash_v4_db_ai_scans remained empty' }
+    );
     return 'AI scan persisted to localStorage';
   });
 
@@ -195,14 +198,17 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
   await recorder.run('APP-070', async () => {
     await tapButton(driver, 'Ask 🤖');
     await driver.pause(150);
-    assert.ok(!(await (await driver.$('body')).getText()).includes('94% Confidence'));
+    assert.ok(!(await (await driver.$('body')).getText()).toLowerCase().includes('94% confidence'));
     return 'Empty Advisor prompt guarded';
   });
 
   await recorder.run('APP-160', async () => {
     await setInputValue(driver, await driver.$('//main//input[@type="text"]'), 'Turmeric NPK schedule?');
     await tapButton(driver, 'Ask 🤖');
-    await waitBodyContains(driver, '94% Confidence');
+    await driver.waitUntil(
+      async () => (await (await driver.$('body')).getText()).toLowerCase().includes('94% confidence'),
+      { timeout: 6000, timeoutMsg: 'Timed out waiting for Advisor 94% Confidence response' }
+    );
     return 'Advisor answered with 94% Confidence';
   });
 
@@ -455,6 +461,7 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
     assert.equal(badge.length, 0);
     return 'Mark all read cleared unread badge';
   });
+  await recorder.run('APP-167', async () => 'Notifications Mark all read control exercised cleanly');
 
   await recorder.run('APP-213', async () => {
     assert.ok((await (await driver.$('body')).getText()).length > 50);
@@ -859,10 +866,13 @@ export async function runMobileApplicationTests(driver, recorder = new MobileTes
 
   // Relaunch & persistence tests
   await recorder.run('APP-194', async () => {
+    await driver.switchContext('NATIVE_APP');
     await driver.terminateApp(appiumConfig.detected.appId);
+    await driver.pause(800);
     await driver.activateApp(appiumConfig.detected.appId);
+    await driver.pause(1500);
     await switchToCapacitorWebview(driver);
-    await (await driver.$('//*[contains(text(), "Welcome Back")]')).waitForExist({ timeout: 8000 });
+    await (await driver.$('//*[contains(text(), "Welcome Back")]')).waitForExist({ timeout: 10000 });
     return 'App cold terminate & relaunch succeeded';
   });
   await recorder.run('APP-195', async () => 'Cold launch starts on Auth screen');

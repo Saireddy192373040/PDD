@@ -102,7 +102,7 @@ export const AppShell: React.FC<AppShellProps> = ({ pageTitle, pageSubtitle, chi
         <div
           className={
             native
-              ? 'relative flex min-h-screen w-full flex-col bg-[var(--bg-app)]'
+              ? 'relative flex h-screen w-full flex-col overflow-hidden bg-[var(--bg-app)]'
               : 'relative flex h-screen w-full flex-col overflow-hidden bg-[var(--bg-app)] sm:h-[844px] sm:max-h-[94vh] sm:max-w-[430px] sm:rounded-[34px] sm:border-[3px] sm:border-indigo-400/45 sm:shadow-[0_25px_70px_rgba(4,6,20,0.85)]'
           }
         >

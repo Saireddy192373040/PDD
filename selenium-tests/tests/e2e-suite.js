@@ -253,9 +253,12 @@ export async function runE2ESuite(driver, baseUrl, browserName, recorder = new T
     });
 
     await recorder.run('SEL-198', async () => {
-      const chips = await driver.executeScript(
-        'return document.querySelectorAll("main span[title^=\\"#\\"]").length;'
-      );
+      const chips = await driver.wait(async () => {
+        const c = await driver.executeScript(
+          'return document.querySelectorAll("main span[title^=\\"#\\"]").length;'
+        );
+        return c > 0 ? c : 0;
+      }, 3000);
       assert.ok(chips > 0);
       return `${chips} dominant color swatch chips rendered`;
     });

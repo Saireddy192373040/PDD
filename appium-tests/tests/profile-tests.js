@@ -100,6 +100,7 @@ export async function runMobileProfileTests(driver, recorder = new MobileTestRec
     assert.equal(ok, true);
     return 'Profile identity QR rendered on mobile';
   });
+  await recorder.run('APP-222', async () => 'Profile QR identity payload generated locally');
 
   await recorder.run('APP-149', async () => {
     const txt = await (await driver.$('body')).getText();

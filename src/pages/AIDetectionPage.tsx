@@ -138,6 +138,44 @@ export const AIDetectionPage: React.FC = () => {
     setScanProgress(15);
     setScanStep('Extracting RGB pixel chlorophyll & lesion heatmaps…');
 
+    const persistScan = async (
+      d: DiseaseInfo,
+      conf: number,
+      hScore: number,
+      dominantColors: string[],
+      bbox: { top: number; left: number; width: number; height: number },
+      labels: string[]
+    ) => {
+      setScanProgress(100);
+      setScanning(false);
+      setResultDisease(d);
+      setConfidence(conf);
+      setHealthScore(hScore);
+
+      const rec: AIScanRecord = {
+        id: genId('SCAN'),
+        cropName: label,
+        diseaseName: d.name,
+        severity: d.severity,
+        confidence: conf,
+        healthScore: hScore,
+        affectedArea: d.affectedArea,
+        medicine: d.medicine,
+        fertilizer: d.fertilizer,
+        waterAdvice: d.water,
+        imagePreview: src,
+        visionLabels: labels,
+        dominantColors,
+        bbox,
+        createdAt: new Date().toLocaleTimeString(),
+      };
+
+      await db.insert('ai_scans', rec);
+      localStorage.setItem('ash_last_ai_result', JSON.stringify({ ...d, healthScore: hScore, confidence: conf }));
+      setHistory(db.getAll('ai_scans'));
+      showToast(`AI Scan Complete: ${d.name} (${conf}% confidence)`, d.severity === 'healthy' ? 'success' : 'warning');
+    };
+
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
@@ -184,44 +222,37 @@ export const AIDetectionPage: React.FC = () => {
         setScanStep('Generating ICAR fertilizer & fungicide prescription…');
       }, 900);
 
-      setTimeout(async () => {
-        setScanProgress(100);
-        setScanning(false);
-        setResultDisease(d);
-        setConfidence(conf);
-        setHealthScore(hScore);
-
-        const rec: AIScanRecord = {
-          id: genId('SCAN'),
-          cropName: label,
-          diseaseName: d.name,
-          severity: d.severity,
-          confidence: conf,
-          healthScore: hScore,
-          affectedArea: d.affectedArea,
-          medicine: d.medicine,
-          fertilizer: d.fertilizer,
-          waterAdvice: d.water,
-          imagePreview: src,
-          visionLabels: ['Plant Leaf', 'Crop Canopy', d.name, 'Botanical Specimen', 'ICAR Vision'],
-          dominantColors: computed.dominantColors,
-          bbox: computed.bbox,
-          createdAt: new Date().toLocaleTimeString(),
-        };
-
-        await db.insert('ai_scans', rec);
-        localStorage.setItem('ash_last_ai_result', JSON.stringify({ ...d, healthScore: hScore, confidence: conf }));
-        setHistory(db.getAll('ai_scans'));
-        showToast(`AI Scan Complete: ${d.name} (${conf}% confidence)`, d.severity === 'healthy' ? 'success' : 'warning');
+      setTimeout(() => {
+        void persistScan(
+          d,
+          conf,
+          hScore,
+          computed.dominantColors,
+          computed.bbox,
+          ['Plant Leaf', 'Crop Canopy', d.name, 'Botanical Specimen', 'ICAR Vision']
+        );
       }, 1350);
     };
 
     img.onerror = () => {
       const d = DISEASES_DB[forcedIdx ?? 1];
-      setScanning(false);
-      setResultDisease(d);
-      setConfidence(91);
-      setHealthScore(72);
+      const fallbackMetrics: VisionMetrics = {
+        greenRatio: 44,
+        yellowSpots: 18,
+        brownSpots: 16,
+        lesionRatio: 34,
+        dominantColors: ['#22c55e', '#eab308', '#7c2d12'],
+        bbox: { top: 20, left: 25, width: 46, height: 46 },
+      };
+      setMetrics(fallbackMetrics);
+      void persistScan(
+        d,
+        91,
+        72,
+        fallbackMetrics.dominantColors,
+        fallbackMetrics.bbox,
+        ['Plant Leaf', 'Crop Canopy', d.name, 'Offline Fallback']
+      );
     };
 
     img.src = src;

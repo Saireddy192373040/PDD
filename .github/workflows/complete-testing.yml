@@ -149,7 +149,7 @@ jobs:
           python -m pip install --upgrade pip openpyxl
           npm ci
           npm run build
-          npx cap sync android
+          npm run sync:android
           bash scripts/ci-build-android.sh android
           cp android/app/build/outputs/apk/debug/app-debug.apk Farm2Fork.apk
           npm --prefix appium-tests install

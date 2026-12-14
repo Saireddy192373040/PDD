@@ -40,7 +40,7 @@ jobs:
         run: |
           npm run build
           npm run build:html
-          npx cap sync android
+          npm run sync:android
           bash scripts/ci-build-android.sh android
           cp android/app/build/outputs/apk/debug/app-debug.apk Farm2Fork.apk
           test -s Farm2Fork.apk

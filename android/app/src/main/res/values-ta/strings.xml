@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Farm2Fork</string>
+    <string name="tagline">நேரடி பண்ணை-சந்தை விநியோகச் சங்கிலி</string>
+    <string name="nav_home">முகப்பு</string>
+    <string name="nav_market">சந்தை விலை</string>
+    <string name="nav_map">தேவை வரைபடம்</string>
+    <string name="nav_alerts">அறிவிப்புகள்</string>
+    <string name="nav_profile">சுயவிவரம்</string>
+    <string name="btn_login">உள்நுழைக</string>
+    <string name="btn_register">பதிவு செய்க</string>
+    <string name="btn_logout">வெளியேறு</string>
+    <string name="welcome_prefix">வணக்கம்,</string>
+    <string name="featured_products">சிறப்பு விளைபொருட்கள்</string>
+    <string name="add_product">பொருள் சேர்</string>
+    <string name="language_label">மொழி</string>
+</resources>

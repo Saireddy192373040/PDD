@@ -1,7 +1,26 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Farm2Fork</string>
-    <string name="title_activity_main">Farm2Fork</string>
-    <string name="package_name">in.farm2fork.app</string>
-    <string name="custom_url_scheme">in.farm2fork.app</string>
+    <string name="tagline">Direct Farm-to-Market Supply Chain</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_market">Market Prices</string>
+    <string name="nav_map">Demand Map</string>
+    <string name="nav_alerts">Alerts</string>
+    <string name="nav_profile">Profile</string>
+    <string name="login_title">Sign In to Farm2Fork</string>
+    <string name="register_title">Create Account</string>
+    <string name="email_hint">Email Address</string>
+    <string name="phone_hint">Phone Number (+91)</string>
+    <string name="password_hint">Password</string>
+    <string name="otp_hint">6-Digit OTP</string>
+    <string name="btn_login">Sign In</string>
+    <string name="btn_register">Register</string>
+    <string name="btn_send_otp">Send OTP</string>
+    <string name="btn_verify_otp">Verify OTP</string>
+    <string name="btn_logout">Logout</string>
+    <string name="welcome_prefix">Welcome,</string>
+    <string name="featured_products">Featured Produce</string>
+    <string name="add_product">Add Product</string>
+    <string name="price_forecast">ML Price Forecast (OLS + EMA-7)</string>
+    <string name="language_label">Language</string>
 </resources>

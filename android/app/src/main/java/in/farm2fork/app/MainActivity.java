@@ -1,10 +1,12 @@
 package in.farm2fork.app;
 
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import in.farm2fork.app.activities.AuthActivity;
 import in.farm2fork.app.database.SessionManager;
 import in.farm2fork.app.fragments.AlertsFragment;
 import in.farm2fork.app.fragments.DemandMapFragment;
@@ -23,6 +25,11 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (!new SessionManager(this).isLoggedIn()) {
+            startActivity(new Intent(this, AuthActivity.class));
+            finish();
+            return;
+        }
         setContentView(R.layout.activity_main);
 
         BottomNavigationView bottomNav = findViewById(R.id.bottomNav);

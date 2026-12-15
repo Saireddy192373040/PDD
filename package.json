@@ -3,7 +3,7 @@
   "private": true,
   "version": "4.0.0",
   "type": "module",
-  "description": "Farm2Fork — National AI Agriculture & Digital Mandi Platform (Web + Capacitor Mobile App with Supabase)",
+  "description": "Farm2Fork — National AI Agriculture & Digital Mandi Platform (Web + Native Android Java App with Supabase)",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

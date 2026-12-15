@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Farm2Fork</string>
+    <string name="title_activity_main">Farm2Fork</string>
+    <string name="package_name">in.farm2fork.app</string>
+    <string name="custom_url_scheme">in.farm2fork.app</string>
     <string name="tagline">Direct Farm-to-Market Supply Chain</string>
     <string name="nav_home">Home</string>
     <string name="nav_market">Market Prices</string>

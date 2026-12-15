@@ -144,6 +144,17 @@ export async function setInputValue(driver, el, value) {
 
 export async function waitBodyContains(driver, substrOrList, timeout = 5000) {
   const needles = Array.isArray(substrOrList) ? substrOrList : [substrOrList];
+  const ctx = await driver.getContext().catch(() => 'NATIVE_APP');
+  if (!String(ctx).includes('WEBVIEW')) {
+    await driver.waitUntil(
+      async () => {
+        const src = await driver.getPageSource();
+        return needles.some((s) => src.includes(s));
+      },
+      { timeout, timeoutMsg: `Timed out waiting for native text: ${needles.join(' OR ')}` }
+    );
+    return;
+  }
   await driver.waitUntil(
     async () => {
       const txt = await (await driver.$('body')).getText();

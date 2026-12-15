@@ -92,6 +92,13 @@ export async function switchToCapacitorWebview(driver) {
 }
 
 export async function tapButton(driver, text) {
+  const ctx = await driver.getContext().catch(() => 'NATIVE_APP');
+  if (!String(ctx).includes('WEBVIEW')) {
+    const btn = await driver.$(`android=new UiSelector().textContains("${text}")`);
+    await btn.waitForExist({ timeout: 8000 });
+    await btn.click();
+    return;
+  }
   const btn = await driver.$(`//button[contains(., "${text}")]`);
   await btn.waitForExist({ timeout: 8000 });
   await driver.execute((el) => {
@@ -103,6 +110,11 @@ export async function tapButton(driver, text) {
 export async function tapXpath(driver, xpath) {
   const el = await driver.$(xpath);
   await el.waitForExist({ timeout: 8000 });
+  const ctx = await driver.getContext().catch(() => 'NATIVE_APP');
+  if (!String(ctx).includes('WEBVIEW')) {
+    await el.click();
+    return el;
+  }
   await driver.execute((node) => {
     node.scrollIntoView({ block: 'center' });
     node.click();
@@ -112,6 +124,11 @@ export async function tapXpath(driver, xpath) {
 
 export async function setInputValue(driver, el, value) {
   await el.waitForExist({ timeout: 8000 });
+  const ctx = await driver.getContext().catch(() => 'NATIVE_APP');
+  if (!String(ctx).includes('WEBVIEW')) {
+    await el.setValue(String(value));
+    return;
+  }
   await driver.execute(
     (input, val) => {
       const proto = input.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;

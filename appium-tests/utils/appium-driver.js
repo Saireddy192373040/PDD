@@ -91,6 +91,18 @@ export async function switchToCapacitorWebview(driver) {
   throw new Error('Capacitor WEBVIEW context did not initialize within 15s');
 }
 
+export async function findById(driver, id) {
+  const el = await driver.$(`id=in.farm2fork.app:id/${id}`);
+  await el.waitForExist({ timeout: 8000 });
+  return el;
+}
+
+export async function tapById(driver, id) {
+  const el = await findById(driver, id);
+  await el.click();
+  return el;
+}
+
 export async function tapButton(driver, text) {
   const ctx = await driver.getContext().catch(() => 'NATIVE_APP');
   if (!String(ctx).includes('WEBVIEW')) {

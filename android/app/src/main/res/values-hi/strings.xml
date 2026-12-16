@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Farm2Fork</string>
+    <string name="tagline">सीधा खेत-से-बाज़ार सप्लाई चेन</string>
+    <string name="nav_home">होम</string>
+    <string name="nav_market">मंडी भाव</string>
+    <string name="nav_map">मांग मानचित्र</string>
+    <string name="nav_alerts">अलर्ट</string>
+    <string name="nav_profile">प्रोफ़ाइल</string>
+    <string name="btn_login">लॉग इन करें</string>
+    <string name="btn_register">पंजीकरण करें</string>
+    <string name="btn_logout">लॉग आउट</string>
+    <string name="welcome_prefix">स्वागत है,</string>
+    <string name="featured_products">प्रमुख उपज</string>
+    <string name="add_product">उत्पाद जोड़ें</string>
+    <string name="language_label">भाषा</string>
+</resources>

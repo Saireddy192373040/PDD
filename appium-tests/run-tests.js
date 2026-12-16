@@ -42,7 +42,12 @@ async function main() {
     let driver;
     try {
       driver = await createAppiumSession();
-      const webviewCtx = await switchToCapacitorWebview(driver);
+      let webviewCtx = 'NATIVE_APP';
+      try {
+        webviewCtx = await switchToCapacitorWebview(driver);
+      } catch {
+        webviewCtx = 'NATIVE_APP';
+      }
       envNote = `Executed on Android (${deviceName}) via ${webviewCtx}`;
 
       await runMobileLoginTests(driver, webviewCtx, recorder);

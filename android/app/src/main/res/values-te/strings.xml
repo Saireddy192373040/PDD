@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Farm2Fork</string>
+    <string name="tagline">నేరుగా రైతు నుండి మార్కెట్ వరకు</string>
+    <string name="nav_home">హోమ్</string>
+    <string name="nav_market">మార్కెట్ ధరలు</string>
+    <string name="nav_map">డిమాండ్ మ్యాప్</string>
+    <string name="nav_alerts">అలర్ట్‌లు</string>
+    <string name="nav_profile">ప్రొఫైల్</string>
+    <string name="btn_login">లాగిన్</string>
+    <string name="btn_register">నమోదు</string>
+    <string name="btn_logout">లాగౌట్</string>
+    <string name="welcome_prefix">స్వాగతం,</string>
+    <string name="featured_products">ప్రధాన ఉత్పత్తులు</string>
+    <string name="add_product">ఉత్పత్తి జోడించు</string>
+    <string name="language_label">భాష</string>
+</resources>

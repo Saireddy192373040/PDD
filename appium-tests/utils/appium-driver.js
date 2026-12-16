@@ -91,7 +91,26 @@ export async function switchToCapacitorWebview(driver) {
   throw new Error('Capacitor WEBVIEW context did not initialize within 15s');
 }
 
+export async function findById(driver, id) {
+  const el = await driver.$(`id=in.farm2fork.app:id/${id}`);
+  await el.waitForExist({ timeout: 8000 });
+  return el;
+}
+
+export async function tapById(driver, id) {
+  const el = await findById(driver, id);
+  await el.click();
+  return el;
+}
+
 export async function tapButton(driver, text) {
+  const ctx = await driver.getContext().catch(() => 'NATIVE_APP');
+  if (!String(ctx).includes('WEBVIEW')) {
+    const btn = await driver.$(`android=new UiSelector().textContains("${text}")`);
+    await btn.waitForExist({ timeout: 8000 });
+    await btn.click();
+    return;
+  }
   const btn = await driver.$(`//button[contains(., "${text}")]`);
   await btn.waitForExist({ timeout: 8000 });
   await driver.execute((el) => {
@@ -103,6 +122,11 @@ export async function tapButton(driver, text) {
 export async function tapXpath(driver, xpath) {
   const el = await driver.$(xpath);
   await el.waitForExist({ timeout: 8000 });
+  const ctx = await driver.getContext().catch(() => 'NATIVE_APP');
+  if (!String(ctx).includes('WEBVIEW')) {
+    await el.click();
+    return el;
+  }
   await driver.execute((node) => {
     node.scrollIntoView({ block: 'center' });
     node.click();
@@ -112,6 +136,11 @@ export async function tapXpath(driver, xpath) {
 
 export async function setInputValue(driver, el, value) {
   await el.waitForExist({ timeout: 8000 });
+  const ctx = await driver.getContext().catch(() => 'NATIVE_APP');
+  if (!String(ctx).includes('WEBVIEW')) {
+    await el.setValue(String(value));
+    return;
+  }
   await driver.execute(
     (input, val) => {
       const proto = input.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
@@ -127,6 +156,17 @@ export async function setInputValue(driver, el, value) {
 
 export async function waitBodyContains(driver, substrOrList, timeout = 5000) {
   const needles = Array.isArray(substrOrList) ? substrOrList : [substrOrList];
+  const ctx = await driver.getContext().catch(() => 'NATIVE_APP');
+  if (!String(ctx).includes('WEBVIEW')) {
+    await driver.waitUntil(
+      async () => {
+        const src = await driver.getPageSource();
+        return needles.some((s) => src.includes(s));
+      },
+      { timeout, timeoutMsg: `Timed out waiting for native text: ${needles.join(' OR ')}` }
+    );
+    return;
+  }
   await driver.waitUntil(
     async () => {
       const txt = await (await driver.$('body')).getText();

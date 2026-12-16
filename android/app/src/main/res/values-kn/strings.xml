@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Farm2Fork</string>
+    <string name="tagline">ನೇರ ರೈತರಿಂದ ಮಾರುಕಟ್ಟೆ ಸರಪಳಿ</string>
+    <string name="nav_home">ಮುಖಪುಟ</string>
+    <string name="nav_market">ಮಾರುಕಟ್ಟೆ ದರಗಳು</string>
+    <string name="nav_map">ಬೇಡಿಕೆ ನಕ್ಷೆ</string>
+    <string name="nav_alerts">ಎಚ್ಚರಿಕೆಗಳು</string>
+    <string name="nav_profile">ಪ್ರೊಫೈಲ್</string>
+    <string name="btn_login">ಲಾಗಿನ್</string>
+    <string name="btn_register">ನೋಂದಣಿ</string>
+    <string name="btn_logout">ಲಾಗ್ ಔಟ್</string>
+    <string name="welcome_prefix">ಸ್ವಾಗತ,</string>
+    <string name="featured_products">ಪ್ರಮುಖ ಬೆಳೆಗಳು</string>
+    <string name="add_product">ಉತ್ಪನ್ನ ಸೇರಿಸಿ</string>
+    <string name="language_label">ಭಾಷೆ</string>
+</resources>
